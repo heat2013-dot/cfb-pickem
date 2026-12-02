@@ -1,8 +1,9 @@
 /**
  * The event a showcase game belongs to (conference championship, bowl, playoff,
  * Army-Navy) and its logo, hotlinked from Wikimedia. Matched on CFBD's game
- * note (e.g. "SEC Championship", "Valero Alamo Bowl"). Events without a current
- * logo fall back to showing their name.
+ * note (e.g. "SEC Championship", "Valero Alamo Bowl"). Conference title games use
+ * the championship game's own logo where a current one exists, otherwise the
+ * conference logo. Events without a current logo fall back to showing their name.
  */
 export interface GameEvent {
   name: string;
@@ -14,15 +15,15 @@ const ARMY_NAVY_LOGO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c
 
 const CONFERENCES: [RegExp, string][] = [
   [/Conference USA/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/CUSA_logo.svg/250px-CUSA_logo.svg.png"],
-  [/Sun Belt/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Sun_Belt_Conference_2020_logo_and_name.svg/250px-Sun_Belt_Conference_2020_logo_and_name.svg.png"],
+  [/Sun Belt/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/5/54/Sun_Belt_Conference_Football_Championship.jpg/250px-Sun_Belt_Conference_Football_Championship.jpg"],
   [/Big 12/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Big_12_Conference_%28cropped%29_logo.svg/250px-Big_12_Conference_%28cropped%29_logo.svg.png"],
   [/Pac-12/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/c/ce/Pac-12_2026_Logo.svg/250px-Pac-12_2026_Logo.svg.png"],
-  [/Mountain West/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Mountain_West_Conference_logo.svg/250px-Mountain_West_Conference_logo.svg.png"],
-  [/\bMAC\b|Mid-American/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Mid-American_Conference_logo.svg/250px-Mid-American_Conference_logo.svg.png"],
-  [/American/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/American_Athletic_Conference_logo.svg/250px-American_Athletic_Conference_logo.svg.png"],
-  [/\bSEC\b/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Southeastern_Conference_logo_%282024%29.svg/250px-Southeastern_Conference_logo_%282024%29.svg.png"],
-  [/\bACC\b/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Atlantic_Coast_Conference_logo.svg/250px-Atlantic_Coast_Conference_logo.svg.png"],
-  [/Big Ten/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Big_Ten_Conference_logo.svg/250px-Big_Ten_Conference_logo.svg.png"],
+  [/Mountain West/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/0/08/Mountain_West_Football_Championship.jpg/250px-Mountain_West_Football_Championship.jpg"],
+  [/\bMAC\b|Mid-American/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/b/b0/MAC_Football_Championship.jpg/250px-MAC_Football_Championship.jpg"],
+  [/American/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/1/12/American_Athletic_Conference_Football_Championship_Game_Logo.svg/250px-American_Athletic_Conference_Football_Championship_Game_Logo.svg.png"],
+  [/\bSEC\b/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/4/44/2026_SEC_Championship_Game_Logo.webp/250px-2026_SEC_Championship_Game_Logo.webp"],
+  [/\bACC\b/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f0/ACC_Championship_Game.jpg/250px-ACC_Championship_Game.jpg"],
+  [/Big Ten/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Big_Ten_Football_Championship_Game_Logo.svg/250px-Big_Ten_Football_Championship_Game_Logo.svg.png"],
 ];
 
 const BOWLS: [RegExp, string][] = [
