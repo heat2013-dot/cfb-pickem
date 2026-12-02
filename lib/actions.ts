@@ -48,13 +48,3 @@ export async function clearPick(gameId: number, picker: string) {
 
   revalidatePath("/");
 }
-
-export async function lockWeek(weekId: number) {
-  await prisma.week.update({ where: { id: weekId }, data: { picksLocked: true } });
-  revalidatePath("/");
-}
-
-export async function unlockWeek(weekId: number) {
-  await prisma.week.update({ where: { id: weekId }, data: { picksLocked: false } });
-  revalidatePath("/");
-}

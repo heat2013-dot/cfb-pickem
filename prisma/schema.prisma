@@ -62,6 +62,7 @@ model Game {
   venueState   String?
   latitude     Float?
   longitude    Float?
+  notes        String?
   updatedAt    DateTime @updatedAt
   picks        Pick[]
   modelPick    ModelPick?

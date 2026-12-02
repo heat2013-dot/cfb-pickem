@@ -206,6 +206,7 @@ async function upsertGamesAndPolls(
         oddsProvider: bestLine?.provider ?? null,
         broadcast: media.get(g.id) ?? null,
         status: g.completed ? "final" : "scheduled",
+        notes: g.notes,
         homeScore: g.homeScore,
         awayScore: g.awayScore,
         ...venueFields(g.venueId, venues),
@@ -220,6 +221,7 @@ async function upsertGamesAndPolls(
         homeRank: rankByTeam.get(g.homeTeam) ?? null,
         awayRank: rankByTeam.get(g.awayTeam) ?? null,
         broadcast: media.get(g.id) ?? null,
+        notes: g.notes,
         ...venueFields(g.venueId, venues),
         // Don't clobber an existing line with a null if the odds feed hasn't
         // posted yet, and don't move it at all once frozen.

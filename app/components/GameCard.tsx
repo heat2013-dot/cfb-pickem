@@ -3,6 +3,8 @@ import { formatRank, formatSpread } from "@/lib/format";
 import { networkLogoUrl } from "@/lib/cfbd";
 import PickButtons from "@/app/components/PickButtons";
 import { LiveResult } from "@/app/components/LiveScores";
+import EventLogo from "@/app/components/EventLogo";
+import type { GameEvent } from "@/lib/events";
 
 type GameWithPicks = {
   id: number;
@@ -22,11 +24,24 @@ type GameWithPicks = {
   picks: { picker: string; betType: string; side: string; isCorrect: boolean | null }[];
 };
 
-export default function GameCard({ game, locked }: { game: GameWithPicks; locked: boolean }) {
+export default function GameCard({
+  game,
+  locked,
+  event,
+}: {
+  game: GameWithPicks;
+  locked: boolean;
+  event: GameEvent | null;
+}) {
   const broadcastLogo = game.broadcast ? networkLogoUrl(game.broadcast) : null;
 
   return (
     <div className="break-inside-avoid rounded-lg border border-gray-200 p-3">
+      {event && (
+        <div className="mb-2 flex justify-center">
+          <EventLogo event={event} />
+        </div>
+      )}
       <div className="flex items-center justify-center gap-3">
         <div className="flex flex-col items-center gap-1 text-center">
           {game.awayLogo && (

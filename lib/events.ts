@@ -1,0 +1,83 @@
+/**
+ * The event a showcase game belongs to (conference championship, bowl, playoff,
+ * Army-Navy) and its logo, hotlinked from Wikimedia. Matched on CFBD's game
+ * note (e.g. "SEC Championship", "Valero Alamo Bowl"). Events without a current
+ * logo fall back to showing their name.
+ */
+export interface GameEvent {
+  name: string;
+  logo: string | null;
+}
+
+const CFP_LOGO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Logo_of_college_football_playoff.svg/250px-Logo_of_college_football_playoff.svg.png";
+const ARMY_NAVY_LOGO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Army-Navy_football_game_logo.svg/250px-Army-Navy_football_game_logo.svg.png";
+
+const CONFERENCES: [RegExp, string][] = [
+  [/Conference USA/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/CUSA_logo.svg/250px-CUSA_logo.svg.png"],
+  [/Sun Belt/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Sun_Belt_Conference_2020_logo_and_name.svg/250px-Sun_Belt_Conference_2020_logo_and_name.svg.png"],
+  [/Big 12/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Big_12_Conference_%28cropped%29_logo.svg/250px-Big_12_Conference_%28cropped%29_logo.svg.png"],
+  [/Pac-12/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/c/ce/Pac-12_2026_Logo.svg/250px-Pac-12_2026_Logo.svg.png"],
+  [/Mountain West/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Mountain_West_Conference_logo.svg/250px-Mountain_West_Conference_logo.svg.png"],
+  [/\bMAC\b|Mid-American/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Mid-American_Conference_logo.svg/250px-Mid-American_Conference_logo.svg.png"],
+  [/American/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/American_Athletic_Conference_logo.svg/250px-American_Athletic_Conference_logo.svg.png"],
+  [/\bSEC\b/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Southeastern_Conference_logo_%282024%29.svg/250px-Southeastern_Conference_logo_%282024%29.svg.png"],
+  [/\bACC\b/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Atlantic_Coast_Conference_logo.svg/250px-Atlantic_Coast_Conference_logo.svg.png"],
+  [/Big Ten/i, "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Big_Ten_Conference_logo.svg/250px-Big_Ten_Conference_logo.svg.png"],
+];
+
+const BOWLS: [RegExp, string][] = [
+  [/\bLA Bowl/i, "https://upload.wikimedia.org/wikipedia/en/d/dc/LA_Bowl_Logo.png"],
+  [/Salute to Veterans/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/fd/Salute_to_Veterans_Bowl_logo.webp/250px-Salute_to_Veterans_Bowl_logo.webp"],
+  [/\bCure Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/fe/CureBowlLogo24.svg/250px-CureBowlLogo24.svg.png"],
+  [/68 Ventures/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a3/68_Ventures_Bowl_Logo.png/250px-68_Ventures_Bowl_Logo.png"],
+  [/Myrtle Beach/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/9/9f/Myrtle_Beach_Bowl_logo_26.png/250px-Myrtle_Beach_Bowl_logo_26.png"],
+  [/Gasparilla/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/d/df/UnionGasparillaBowl.png/250px-UnionGasparillaBowl.png"],
+  [/Potato/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/0/0c/Famous_Idaho_Potato_Bowl_Logo.svg/250px-Famous_Idaho_Potato_Bowl_Logo.svg.png"],
+  [/Boca Raton/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/e/e0/Cure_Boca_Raton_Bowl_logo.png/250px-Cure_Boca_Raton_Bowl_logo.png"],
+  [/New Orleans Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/9/9a/AWM_New_Orleans_Bowl_logo.png/250px-AWM_New_Orleans_Bowl_logo.png"],
+  [/Frisco Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/d/d5/Frisco_Bowl_logo_26.png/250px-Frisco_Bowl_logo_26.png"],
+  [/Hawai/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/c/c5/Hawaii_Bowl_logo.png/250px-Hawaii_Bowl_logo.png"],
+  [/GameAbove/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/b/bd/GameAbove_Sports_Bowl.png/250px-GameAbove_Sports_Bowl.png"],
+  [/First Responder/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/9/96/Servpro_First_Responder_Bowl_logo.svg/250px-Servpro_First_Responder_Bowl_logo.svg.png"],
+  [/Military Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/c/c1/Military_Bowl_logo.png/250px-Military_Bowl_logo.png"],
+  [/Pinstripe/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/d/d7/BadBoyPinstripeBowl.png/250px-BadBoyPinstripeBowl.png"],
+  [/Fenway/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f4/WasabiFenwayBowl.png/250px-WasabiFenwayBowl.png"],
+  [/Pop-?Tarts/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a7/Pop-Tarts_Bowl.png/250px-Pop-Tarts_Bowl.png"],
+  [/Arizona Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a3/Arizona_Bowl_Logo.svg/250px-Arizona_Bowl_Logo.svg.png"],
+  [/New Mexico Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/7/7a/New_Mexico_Bowl_logo.png/250px-New_Mexico_Bowl_logo.png"],
+  [/Gator Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/8/86/TaxSlayer_Gator_Bowl_logo.svg/250px-TaxSlayer_Gator_Bowl_logo.svg.png"],
+  [/Texas Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4e/Texas_Bowl_Logo24.png/250px-Texas_Bowl_Logo24.png"],
+  [/Birmingham Bowl/i, "https://upload.wikimedia.org/wikipedia/en/d/da/JLab_Birmingham_Bowl_logo.png"],
+  [/Independence Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/9/9e/RadianceIndependenceBowl.png/250px-RadianceIndependenceBowl.png"],
+  [/Music City/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a8/Music_City_Bowl_logo.png/250px-Music_City_Bowl_logo.png"],
+  [/Alamo Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/d/d6/Valero_Alamo_Bowl_logo.svg/250px-Valero_Alamo_Bowl_logo.svg.png"],
+  [/ReliaQuest/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f0/ReliaQuest_Bowl_logo.png/250px-ReliaQuest_Bowl_logo.png"],
+  [/\bSun Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/5/51/Old_El_Paso_Sun_Bowl_logo.png/250px-Old_El_Paso_Sun_Bowl_logo.png"],
+  [/Citrus Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/7/7c/Citrus_Bowl_logo_2026.png/250px-Citrus_Bowl_logo_2026.png"],
+  [/Las Vegas Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/e/e4/Las_Vegas_Bowl_35.png/250px-Las_Vegas_Bowl_35.png"],
+  [/Armed Forces/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a0/Lockheed_Martin_Armed_Forces_Bowl_logo.svg/250px-Lockheed_Martin_Armed_Forces_Bowl_logo.svg.png"],
+  [/Liberty Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/4/42/AutoZone_Liberty_Bowl_logo.svg/250px-AutoZone_Liberty_Bowl_logo.svg.png"],
+  [/Duke'?s Mayo/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4e/Duke%27s_Mayo_Bowl_logo.svg/250px-Duke%27s_Mayo_Bowl_logo.svg.png"],
+  [/Holiday Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/d/de/Holiday_Bowl_26.png/250px-Holiday_Bowl_26.png"],
+];
+
+const find = (list: [RegExp, string][], note: string) => list.find(([re]) => re.test(note))?.[1] ?? null;
+
+export function gameEvent(
+  game: { notes: string | null; homeTeam: string; awayTeam: string },
+  week: { weekNumber: number; seasonType: string }
+): GameEvent | null {
+  const note = game.notes ?? "";
+  const postseason = week.seasonType === "postseason";
+  const lateSeason = postseason || week.weekNumber >= 13;
+  if (!lateSeason) return null;
+
+  if ([game.homeTeam, game.awayTeam].every((t) => t === "Army" || t === "Navy")) {
+    return { name: "Army–Navy Game", logo: ARMY_NAVY_LOGO };
+  }
+  if (/playoff|national championship|\bCFP\b/i.test(note)) return { name: note, logo: CFP_LOGO };
+  if (!postseason) {
+    return /championship/i.test(note) ? { name: note, logo: find(CONFERENCES, note) } : null;
+  }
+  return { name: note || "Bowl game", logo: find(BOWLS, note) };
+}

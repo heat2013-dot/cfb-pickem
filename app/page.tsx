@@ -6,7 +6,8 @@ import { networkLogoUrl } from "@/lib/cfbd";
 import PickButtons from "@/app/components/PickButtons";
 import GameCard from "@/app/components/GameCard";
 import RefreshButton from "@/app/components/RefreshButton";
-import LockPicksButton from "@/app/components/LockPicksButton";
+import EventLogo from "@/app/components/EventLogo";
+import { gameEvent } from "@/lib/events";
 import WeekSelector from "@/app/components/WeekSelector";
 import PollTables from "@/app/components/PollTables";
 import PrintButton from "@/app/components/PrintButton";
@@ -96,7 +97,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const gameViews = games.map((game) => ({
     game,
     locked: picksLocked || game.startDate.getTime() <= now || game.status === "final",
+    event: selectedWeek ? gameEvent(game, selectedWeek) : null,
   }));
+  const showEvents = gameViews.some((v) => v.event);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8">
@@ -123,7 +126,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {selectedWeek && (
             <>
               <RefreshButton weekId={selectedWeek.id} />
-              <LockPicksButton weekId={selectedWeek.id} locked={selectedWeek.picksLocked} />
             </>
           )}
           <PrintButton />
@@ -242,8 +244,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           ) : (
             <LiveScoresProvider weekId={selectedWeek.id}>
               <div id="picks-cards" className="space-y-3 sm:hidden">
-                {gameViews.map(({ game, locked }) => (
-                  <GameCard key={game.id} game={game} locked={locked} />
+                {gameViews.map(({ game, locked, event }) => (
+                  <GameCard key={game.id} game={game} locked={locked} event={event} />
                 ))}
               </div>
 
@@ -251,6 +253,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="text-left">
+                      {showEvents && <th className="border border-gray-300 p-2 text-center">Event</th>}
                       <th className="border border-gray-300 p-2">Matchup</th>
                       <th className="border border-gray-300 p-2">Spread</th>
                       <th className="border border-gray-300 p-2">O/U</th>
@@ -263,9 +266,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     </tr>
                   </thead>
                   <tbody>
-                    {gameViews.map(({ game, locked }) => {
+                    {gameViews.map(({ game, locked, event }) => {
                       return (
                         <tr key={game.id} className="align-top">
+                        {showEvents && (
+                          <td className="border border-gray-200 p-2 align-middle">
+                            {event && <EventLogo event={event} />}
+                          </td>
+                        )}
                         <td className="border border-gray-200 p-2">
                           <div className="flex items-start gap-2 font-medium">
                             <div className="flex w-16 flex-col items-center gap-1 text-center">
