@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getTeamColors, networkLogoUrl, type TeamColors } from "@/lib/cfbd";
-import { formatRank } from "@/lib/format";
+import { formatRank, weekLabel } from "@/lib/format";
 import WeekSelector from "@/app/components/WeekSelector";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export default async function TvSchedulePage({ searchParams }: PageProps<"/tv-sc
   const weekIdParam = Array.isArray(params.week) ? params.week[0] : params.week;
 
   const weeks = await prisma.week.findMany({
-    orderBy: [{ season: "desc" }, { weekNumber: "desc" }],
+    orderBy: [{ season: "desc" }, { seasonType: "asc" }, { weekNumber: "desc" }],
   });
   const selectedWeek = weekIdParam
     ? weeks.find((w) => w.id === Number(weekIdParam))
@@ -77,7 +77,7 @@ export default async function TvSchedulePage({ searchParams }: PageProps<"/tv-sc
             <WeekSelector
               weeks={weeks.map((w) => ({
                 id: w.id,
-                label: `${w.season} Wk ${w.weekNumber}${w.isCurrent ? " (current)" : ""}`,
+                label: `${w.season} ${weekLabel(w)}${w.isCurrent ? " (current)" : ""}`,
               }))}
               selectedId={selectedWeek.id}
               basePath="/tv-schedule"

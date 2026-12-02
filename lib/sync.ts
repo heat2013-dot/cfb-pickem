@@ -120,6 +120,34 @@ function venueFields(venueId: number | null, venues: Map<number, Venue>) {
 }
 
 /**
+ * Games the pool picks regardless of rankings: every bowl/playoff game,
+ * conference championship games, and Army-Navy.
+ */
+export function isShowcaseGame(g: CfbdGame, weekNumber: number, seasonType: SeasonType): boolean {
+  if (seasonType === "postseason") return true;
+  if (weekNumber < 13) return false;
+  const armyNavy = [g.homeTeam, g.awayTeam].every((t) => t === "Army" || t === "Navy");
+  return armyNavy || /championship/i.test(g.notes ?? "");
+}
+
+/**
+ * The rankings to use for a week. Weeks made up only of showcase games
+ * (Army-Navy, bowls) don't need a poll of their own, so they borrow the latest
+ * one for the rank labels; any other week waits until its poll is published.
+ */
+async function resolveRankings(season: number, queryWeek: number, seasonType: SeasonType, games: CfbdGame[]) {
+  const own = await getTop25(season, queryWeek, seasonType);
+  if (own) return { top25: own, rankWeek: queryWeek, rankType: seasonType };
+
+  if (!games.length || !games.every((g) => isShowcaseGame(g, queryWeek, seasonType))) return null;
+  for (let week = seasonType === "regular" ? queryWeek - 1 : 16; week >= 10; week--) {
+    const earlier = await getTop25(season, week, "regular");
+    if (earlier) return { top25: earlier, rankWeek: week, rankType: "regular" as SeasonType };
+  }
+  return null;
+}
+
+/**
  * Upserts the Top 25 matchups (with lines/broadcast) and the poll sidebar
  * tables for one week. Shared by the full weekly sync and the manual
  * per-week "Refresh Odds" button.
@@ -137,6 +165,7 @@ async function upsertGamesAndPolls(
     picksLocked?: boolean;
     now?: number;
     venues?: Map<number, Venue>;
+    alwaysInclude?: (g: CfbdGame) => boolean;
   } = {}
 ): Promise<number> {
   const {
@@ -144,13 +173,14 @@ async function upsertGamesAndPolls(
     picksLocked = false,
     now = Date.now(),
     venues = new Map<number, Venue>(),
+    alwaysInclude = () => false,
   } = options;
 
   // Week 0's real slate is tiny (a handful of games league-wide), so it's
   // shown in full rather than filtered down to just ranked matchups.
   const top25Games = includeAllGames
     ? games
-    : games.filter((g) => rankByTeam.has(g.homeTeam) || rankByTeam.has(g.awayTeam));
+    : games.filter((g) => alwaysInclude(g) || rankByTeam.has(g.homeTeam) || rankByTeam.has(g.awayTeam));
 
   let gamesUpserted = 0;
   for (const g of top25Games) {
@@ -183,6 +213,8 @@ async function upsertGamesAndPolls(
       update: {
         weekId,
         startDate: new Date(g.startDate),
+        homeTeam: g.homeTeam,
+        awayTeam: g.awayTeam,
         homeLogo: logoUrl(g.homeId),
         awayLogo: logoUrl(g.awayId),
         homeRank: rankByTeam.get(g.homeTeam) ?? null,
@@ -243,21 +275,32 @@ async function upsertGamesAndPolls(
 export async function syncCurrentWeek(now: Date = new Date()) {
   const season = currentSeasonYear(now);
   const { week: weekNumber, seasonType } = await getCurrentWeek(season, now);
-  return syncWeek(season, weekNumber, seasonType);
+  const result = await syncWeek(season, weekNumber, seasonType);
+  // From Army-Navy week on, make bowl matchups pickable as soon as they're set.
+  if (seasonType === "regular" && weekNumber >= 15) {
+    await syncWeek(season, 1, "postseason", { makeCurrent: false });
+  }
+  return result;
 }
 
-export async function syncWeek(season: number, weekNumber: number, seasonType: SeasonType) {
-  const top25 = await getTop25(season, weekNumber, seasonType);
-  if (!top25) {
+export async function syncWeek(
+  season: number,
+  weekNumber: number,
+  seasonType: SeasonType,
+  { makeCurrent = true }: { makeCurrent?: boolean } = {}
+) {
+  const games = await getGamesForWeek(season, weekNumber, seasonType);
+  const rankings = await resolveRankings(season, weekNumber, seasonType, games);
+  if (!rankings) {
     return { synced: false, reason: "No poll published yet for this week." };
   }
+  const { top25, rankWeek, rankType } = rankings;
 
   const rankByTeam = new Map(top25.ranks.map((r) => [r.school, r.rank]));
 
-  const [games, lines, displayPolls, records, media, venues] = await Promise.all([
-    getGamesForWeek(season, weekNumber, seasonType),
+  const [lines, displayPolls, records, media, venues] = await Promise.all([
     getLinesForWeek(season, weekNumber, seasonType),
-    getDisplayRankings(season, weekNumber, seasonType),
+    getDisplayRankings(season, rankWeek, rankType),
     getRecords(season),
     getMediaForWeek(season, weekNumber, seasonType),
     getVenues(),
@@ -267,7 +310,9 @@ export async function syncWeek(season: number, weekNumber: number, seasonType: S
 
   const buckets = bucketsForQueryWeek(weekNumber, seasonType, games);
 
-  await prisma.week.updateMany({ data: { isCurrent: false }, where: { isCurrent: true } });
+  if (makeCurrent) {
+    await prisma.week.updateMany({ data: { isCurrent: false }, where: { isCurrent: true } });
+  }
 
   const syncedWeeks: { weekNumber: number; gamesUpserted: number }[] = [];
 
@@ -286,7 +331,12 @@ export async function syncWeek(season: number, weekNumber: number, seasonType: S
       media,
       displayPolls,
       records,
-      { includeAllGames: bucket.weekNumber === 0, picksLocked: week.picksLocked, venues }
+      {
+        includeAllGames: bucket.weekNumber === 0,
+        picksLocked: week.picksLocked,
+        venues,
+        alwaysInclude: (g) => isShowcaseGame(g, bucket.weekNumber, seasonType),
+      }
     );
 
     syncedWeeks.push({ weekNumber: bucket.weekNumber, gamesUpserted });
@@ -304,10 +354,12 @@ export async function syncWeek(season: number, weekNumber: number, seasonType: S
       break;
     }
   }
-  await prisma.week.update({
-    where: { season_weekNumber_seasonType: { season, weekNumber: currentWeekNumber, seasonType } },
-    data: { isCurrent: true },
-  });
+  if (makeCurrent) {
+    await prisma.week.update({
+      where: { season_weekNumber_seasonType: { season, weekNumber: currentWeekNumber, seasonType } },
+      data: { isCurrent: true },
+    });
+  }
 
   return {
     synced: true,
@@ -341,13 +393,43 @@ export async function currentWeekIsStale(now: Date = new Date()): Promise<boolea
  * someone doesn't want to wait for the next automatic sync.
  */
 export async function advanceToNextWeek(currentWeekId: number) {
-  const current = await prisma.week.findUnique({ where: { id: currentWeekId } });
+  const current = await prisma.week.findUnique({
+    where: { id: currentWeekId },
+    include: { games: { select: { status: true, startDate: true } } },
+  });
   if (!current) {
     return { advanced: false, reason: "Current week not found." };
   }
+  if (current.seasonType === "postseason") {
+    return { advanced: false, reason: "Already in bowl season." };
+  }
 
-  const nextWeekNumber = current.weekNumber + 1;
-  const result = await syncWeek(current.season, nextWeekNumber, current.seasonType as SeasonType);
+  // the next regular week, or the bowls once the regular season runs out
+  let seasonType: SeasonType = "regular";
+  let weekNumber = current.weekNumber + 1;
+  let upcoming = await getGamesForWeek(current.season, weekNumber, seasonType);
+  if (!upcoming.length) {
+    seasonType = "postseason";
+    weekNumber = 1;
+    upcoming = await getGamesForWeek(current.season, weekNumber, seasonType);
+  }
+  if (!upcoming.length) {
+    return { advanced: false, reason: "Next week's games aren't scheduled yet." };
+  }
+
+  // A week with no poll of its own would otherwise be ready immediately, so
+  // only move to it after the current week's games are over.
+  const finished = current.games.every(
+    (g) => g.status === "final" || Date.now() - g.startDate.getTime() >= DAY_MS
+  );
+  if (!finished && !(await getTop25(current.season, weekNumber, seasonType))) {
+    if (seasonType === "postseason") {
+      await syncWeek(current.season, weekNumber, seasonType, { makeCurrent: false });
+    }
+    return { advanced: false, reason: "No poll published yet for this week." };
+  }
+
+  const result = await syncWeek(current.season, weekNumber, seasonType);
   if (!result.synced) {
     return { advanced: false, reason: result.reason ?? "Could not sync next week." };
   }
@@ -369,27 +451,27 @@ export async function refreshWeek(weekId: number) {
   const seasonType = week.seasonType as SeasonType;
   const queryWeekNumber = resolveCfbdQueryWeek(week.weekNumber);
 
-  const top25 = await getTop25(week.season, queryWeekNumber, seasonType);
-  if (!top25) {
+  const rawGames = await getGamesForWeek(week.season, queryWeekNumber, seasonType);
+  const games = gamesForWeek(week.weekNumber, seasonType, rawGames);
+  const rankings = await resolveRankings(week.season, queryWeekNumber, seasonType, games);
+  if (!rankings) {
     return { refreshed: false, reason: "No poll published yet for this week." };
   }
+  const { top25, rankWeek, rankType } = rankings;
   const rankByTeam = new Map(top25.ranks.map((r) => [r.school, r.rank]));
 
   if (week.pollSource !== top25.pollSource) {
     await prisma.week.update({ where: { id: week.id }, data: { pollSource: top25.pollSource } });
   }
 
-  const [rawGames, lines, displayPolls, records, media, venues] = await Promise.all([
-    getGamesForWeek(week.season, queryWeekNumber, seasonType),
+  const [lines, displayPolls, records, media, venues] = await Promise.all([
     getLinesForWeek(week.season, queryWeekNumber, seasonType),
-    getDisplayRankings(week.season, queryWeekNumber, seasonType),
+    getDisplayRankings(week.season, rankWeek, rankType),
     getRecords(week.season),
     getMediaForWeek(week.season, queryWeekNumber, seasonType),
     getVenues(),
   ]);
   const linesByGameId = new Map(lines.map((l) => [l.id, l.lines]));
-
-  const games = gamesForWeek(week.weekNumber, seasonType, rawGames);
 
   const gamesUpserted = await upsertGamesAndPolls(
     week.id,
@@ -399,7 +481,12 @@ export async function refreshWeek(weekId: number) {
     media,
     displayPolls,
     records,
-    { includeAllGames: week.weekNumber === 0, picksLocked: week.picksLocked, venues }
+    {
+      includeAllGames: week.weekNumber === 0,
+      picksLocked: week.picksLocked,
+      venues,
+      alwaysInclude: (g) => isShowcaseGame(g, week.weekNumber, seasonType),
+    }
   );
 
   return { refreshed: true, gamesUpserted };

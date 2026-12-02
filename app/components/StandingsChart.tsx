@@ -23,7 +23,7 @@ export default function StandingsChart({
   weekLabels,
   series,
 }: {
-  weekLabels: number[];
+  weekLabels: string[];
   series: { picker: string; values: number[] }[];
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -123,7 +123,7 @@ export default function StandingsChart({
               fontSize={10}
               fill="#898781"
             >
-              Wk {wk}
+              {wk}
             </text>
           ))}
 
@@ -215,7 +215,7 @@ export default function StandingsChart({
                 strokeWidth={1}
               />
               <text x={8} y={14} fontSize={10} fontWeight={600} fill="#0b0b0b">
-                Week {weekLabels[hoverIdx!]}
+                {weekLabels[hoverIdx!]}
               </text>
               {tooltipRows.map((row, i) => (
                 <g key={row.picker} transform={`translate(8,${28 + i * 15})`}>

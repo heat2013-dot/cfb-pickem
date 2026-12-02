@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
-import { formatRank, formatSpread } from "@/lib/format";
+import { formatRank, formatSpread, weekIsComplete, weekLabel, weekName } from "@/lib/format";
 import { networkLogoUrl } from "@/lib/cfbd";
 import PickButtons from "@/app/components/PickButtons";
 import GameCard from "@/app/components/GameCard";
@@ -28,7 +28,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const weekIdParam = Array.isArray(params.week) ? params.week[0] : params.week;
 
   const weeks = await prisma.week.findMany({
-    orderBy: [{ season: "desc" }, { weekNumber: "desc" }],
+    orderBy: [{ season: "desc" }, { seasonType: "asc" }, { weekNumber: "desc" }],
   });
 
   const selectedWeek = weekIdParam
@@ -90,7 +90,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   const seasonBest = Math.max(0, ...PICKERS.map((p) => leaderboard[p] ?? 0));
   const weekBest = Math.max(0, ...PICKERS.map((p) => weeklyLeaderboard[p] ?? 0));
-  const weekComplete = games.length > 0 && games.every((g) => g.status === "final");
+  const weekComplete = selectedWeek ? weekIsComplete(selectedWeek, games) : false;
   const weekWorst = Math.min(...PICKERS.map((p) => weeklyLeaderboard[p] ?? 0));
 
   const gameViews = games.map((game) => ({
@@ -105,7 +105,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <h1 className="text-2xl font-bold">CFB Top 25 Pick&apos;em</h1>
           {selectedWeek && (
             <p className="text-sm text-gray-500">
-              {selectedWeek.season} · Week {selectedWeek.weekNumber} · {selectedWeek.pollSource}
+              {selectedWeek.season} · {weekName(selectedWeek)} · {selectedWeek.pollSource}
               {selectedWeek.isCurrent ? " (current)" : ""}
             </p>
           )}
@@ -115,7 +115,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <WeekSelector
               weeks={weeks.map((w) => ({
                 id: w.id,
-                label: `${w.season} Wk ${w.weekNumber}${w.isCurrent ? " (current)" : ""}`,
+                label: `${w.season} ${weekLabel(w)}${w.isCurrent ? " (current)" : ""}`,
               }))}
               selectedId={selectedWeek.id}
             />
@@ -193,7 +193,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {selectedWeek && (
               <div>
                 <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Week {selectedWeek.weekNumber}
+                  {weekName(selectedWeek)}
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {PICKERS.map((p) => {

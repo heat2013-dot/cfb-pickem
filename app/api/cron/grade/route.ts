@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { pullResults } from "@/lib/refresh";
-import { currentWeekIsStale, syncCurrentWeek } from "@/lib/sync";
+import { currentWeekIsStale, refreshWeek, syncCurrentWeek } from "@/lib/sync";
 import { runModel } from "@/lib/model/run";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,24 @@ export async function GET(request: NextRequest) {
     // Once the current week's last game is >=24h old, try pulling the next
     // week's poll/schedule so "current" advances without waiting for
     // Wednesday's full sync. Cheap no-op on days it's not due yet.
-    const advanced = (await currentWeekIsStale()) ? await syncCurrentWeek() : null;
+    // Bowl season is one long week whose matchups and lines keep changing
+    // (new playoff rounds), so refresh it daily instead of advancing.
+    const advanced =
+      week.seasonType === "postseason"
+        ? await refreshWeek(week.id)
+        : (await currentWeekIsStale())
+          ? await syncCurrentWeek()
+          : null;
+
+    // Grade games left over in weeks that are no longer current.
+    const stragglers = await prisma.week.findMany({
+      where: {
+        id: { not: week.id },
+        games: { some: { status: { not: "final" }, startDate: { lt: new Date(Date.now() - 4 * 3600_000) } } },
+      },
+      select: { id: true },
+    });
+    for (const w of stragglers) await pullResults(w.id);
 
     const current = await prisma.week.findFirst({ where: { isCurrent: true } });
     const model = await runModel([week.id, ...(current && current.id !== week.id ? [current.id] : [])]);

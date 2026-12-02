@@ -32,6 +32,7 @@ interface RawCfbdGame {
   awayTeam: string;
   awayPoints: number | null;
   venueId: number | null;
+  notes?: string | null;
 }
 
 export interface CfbdGame {
@@ -45,6 +46,7 @@ export interface CfbdGame {
   awayTeam: string;
   awayScore: number | null;
   venueId: number | null;
+  notes: string | null; // e.g. "SEC Championship", bowl name
 }
 
 /** CFBD serves team logos from a predictable CDN path keyed by team id. */
@@ -231,7 +233,9 @@ export async function getGamesForWeek(
     seasonType,
     classification: "fbs",
   });
-  return raw.map((g) => ({
+  // bracket placeholders ("TBD") aren't pickable until the teams are known
+  const named = raw.filter((g) => [g.homeTeam, g.awayTeam].every((t) => t && !/^TBD\b/i.test(t)));
+  return named.map((g) => ({
     id: g.id,
     startDate: g.startDate,
     completed: g.completed,
@@ -242,6 +246,7 @@ export async function getGamesForWeek(
     awayTeam: g.awayTeam,
     awayScore: g.awayPoints,
     venueId: g.venueId ?? null,
+    notes: g.notes ?? null,
   }));
 }
 

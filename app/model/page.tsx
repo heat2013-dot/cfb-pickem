@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
-import { formatRank, formatSpread } from "@/lib/format";
+import { formatRank, formatSpread, weekLabel, weekName } from "@/lib/format";
 import WeekSelector from "@/app/components/WeekSelector";
 import { LiveScoresProvider, LiveResult } from "@/app/components/LiveScores";
 import backtest from "@/lib/model/backtest.json";
@@ -46,7 +46,7 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
   const weekIdParam = Array.isArray(params.week) ? params.week[0] : params.week;
 
   const weeks = await prisma.week.findMany({
-    orderBy: [{ season: "desc" }, { weekNumber: "desc" }],
+    orderBy: [{ season: "desc" }, { seasonType: "asc" }, { weekNumber: "desc" }],
   });
   const selectedWeek = weekIdParam
     ? weeks.find((w) => w.id === Number(weekIdParam))
@@ -124,7 +124,7 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
             <WeekSelector
               weeks={weeks.map((w) => ({
                 id: w.id,
-                label: `${w.season} Wk ${w.weekNumber}${w.isCurrent ? " (current)" : ""}`,
+                label: `${w.season} ${weekLabel(w)}${w.isCurrent ? " (current)" : ""}`,
               }))}
               selectedId={selectedWeek.id}
               basePath="/model"
@@ -158,7 +158,7 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
           )}
 
           <section className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Tile label={`Week ${selectedWeek.weekNumber}`} value={`${weekRecord.w}-${weekRecord.n - weekRecord.w}`} sub={pct(weekRecord.w, weekRecord.n)} />
+            <Tile label={weekName(selectedWeek)} value={`${weekRecord.w}-${weekRecord.n - weekRecord.w}`} sub={pct(weekRecord.w, weekRecord.n)} />
             <Tile label="Season (all picks)" value={`${all.w}-${all.n - all.w}`} sub={pct(all.w, all.n)} />
             <Tile label="Live picks only" value={`${live.w}-${live.n - live.w}`} sub={pct(live.w, live.n)} />
             <Tile label="Backfilled picks" value={`${filled.w}-${filled.n - filled.w}`} sub={pct(filled.w, filled.n)} />

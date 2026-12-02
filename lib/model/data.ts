@@ -80,7 +80,7 @@ export function parseWeather(raw: RawWeather[]): Map<number, Weather> {
 
 // ------------------------------------------------------------------ fetchers (one CFBD call each)
 export async function fetchModelSeasonData(season: number, includePostseason: boolean) {
-  const [games, post, lines, adv, weather] = await Promise.all([
+  const [games, post, lines, adv, weather, postWeather] = await Promise.all([
     cfbdFetch<RawGame[]>("/games", { year: season, classification: "fbs" }),
     includePostseason
       ? cfbdFetch<RawGame[]>("/games", { year: season, classification: "fbs", seasonType: "postseason" })
@@ -88,11 +88,14 @@ export async function fetchModelSeasonData(season: number, includePostseason: bo
     cfbdFetch<RawLineGame[]>("/lines", { year: season }),
     cfbdFetch<RawAdv[]>("/stats/game/advanced", { year: season }),
     cfbdFetch<RawWeather[]>("/games/weather", { year: season }),
+    includePostseason
+      ? cfbdFetch<RawWeather[]>("/games/weather", { year: season, seasonType: "postseason" })
+      : Promise.resolve([] as RawWeather[]),
   ]);
   return {
     games: parseGames([...games, ...post]),
     lines: parseLines(lines),
     adv: parseAdv(adv),
-    weather: parseWeather(weather),
+    weather: parseWeather([...weather, ...postWeather]),
   };
 }

@@ -30,7 +30,11 @@ export default function RefreshButton({ weekId }: { weekId: number }) {
           parts.push(`graded ${data.results.gamesGraded} final game(s)`);
         }
         if (data.advanced?.advanced) {
-          parts.push(`advanced to Week ${data.advanced.weeks?.[0]?.weekNumber ?? "next"}`);
+          parts.push(
+            data.advanced.seasonType === "postseason"
+              ? "advanced to bowl season"
+              : `advanced to Week ${data.advanced.weeks?.[0]?.weekNumber ?? "next"}`
+          );
         }
         setMessage(parts.length > 0 ? parts.join(", ") + "." : "Nothing new.");
         router.refresh();

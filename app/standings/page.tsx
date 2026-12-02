@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
+import { weekIsComplete, weekLabel } from "@/lib/format";
 import StandingsChart from "@/app/components/StandingsChart";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ function highestOf(values: number[]): number {
 
 export default async function StandingsPage() {
   const weeks = await prisma.week.findMany({
-    orderBy: [{ season: "asc" }, { weekNumber: "asc" }],
+    orderBy: [{ season: "asc" }, { seasonType: "desc" }, { weekNumber: "asc" }],
     include: { games: { include: { picks: true } } },
   });
 
@@ -41,7 +42,7 @@ export default async function StandingsPage() {
   // Loser of the week only counts once every game that week is final, and
   // only when there's a spread between best and worst (no all-way ties).
   const weekComplete = Object.fromEntries(
-    weeks.map((w) => [w.id, w.games.length > 0 && w.games.every((g) => g.status === "final")])
+    weeks.map((w) => [w.id, weekIsComplete(w, w.games)])
   ) as Record<number, boolean>;
   const weekWorst = Object.fromEntries(
     weeks.map((w) => [
@@ -138,7 +139,7 @@ export default async function StandingsPage() {
                   <th className="p-2">Picker</th>
                   {weeks.map((w) => (
                     <th key={w.id} className="p-2 text-center whitespace-nowrap">
-                      Wk {w.weekNumber}
+                      {weekLabel(w)}
                     </th>
                   ))}
                   <th className="p-2 text-center font-bold">Total</th>
@@ -190,7 +191,7 @@ export default async function StandingsPage() {
             <h2 className="mb-2 text-lg font-semibold">Cumulative Points</h2>
             <p className="mb-3 text-xs text-gray-500">Running season total by week.</p>
             <StandingsChart
-              weekLabels={weeks.map((w) => w.weekNumber)}
+              weekLabels={weeks.map(weekLabel)}
               series={cumulativeSeries}
             />
           </div>

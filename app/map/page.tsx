@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
+import { weekLabel } from "@/lib/format";
 import { getStatePaths, projectPoint, MAP_WIDTH, MAP_HEIGHT } from "@/lib/usmap";
 import WeekSelector from "@/app/components/WeekSelector";
 import GameMap, { type MapGame } from "@/app/components/GameMap";
@@ -12,7 +13,7 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
   const weekIdParam = Array.isArray(params.week) ? params.week[0] : params.week;
 
   const weeks = await prisma.week.findMany({
-    orderBy: [{ season: "desc" }, { weekNumber: "desc" }],
+    orderBy: [{ season: "desc" }, { seasonType: "asc" }, { weekNumber: "desc" }],
   });
   const selectedWeek = weekIdParam
     ? weeks.find((w) => w.id === Number(weekIdParam))
@@ -58,7 +59,7 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
             <WeekSelector
               weeks={weeks.map((w) => ({
                 id: w.id,
-                label: `${w.season} Wk ${w.weekNumber}${w.isCurrent ? " (current)" : ""}`,
+                label: `${w.season} ${weekLabel(w)}${w.isCurrent ? " (current)" : ""}`,
               }))}
               selectedId={selectedWeek.id}
               basePath="/map"
