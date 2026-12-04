@@ -222,7 +222,7 @@ function ScheduleGrid({
             >
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={logo} alt={network} className="h-6 w-6 object-contain" />
+                <img src={logo} alt={network} className="network-logo h-6 w-6 object-contain" />
               ) : (
                 <span className="text-center text-[9px] font-semibold text-gray-600">
                   {network}

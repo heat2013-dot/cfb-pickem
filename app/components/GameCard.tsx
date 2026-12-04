@@ -82,7 +82,7 @@ export default function GameCard({
           <span className="flex items-center gap-1">
             {broadcastLogo && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={broadcastLogo} alt="" className="h-3.5 w-3.5 object-contain" />
+              <img src={broadcastLogo} alt="" className="network-logo h-3.5 w-3.5 object-contain" />
             )}
             <span>{game.broadcast}</span>
           </span>

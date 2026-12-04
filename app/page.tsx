@@ -325,7 +325,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                                   <img
                                     src={networkLogoUrl(game.broadcast)!}
                                     alt=""
-                                    className="h-3.5 w-3.5 flex-shrink-0 object-contain"
+                                    className="network-logo h-3.5 w-3.5 flex-shrink-0 object-contain"
                                   />
                                 )}
                                 <span>{game.broadcast}</span>

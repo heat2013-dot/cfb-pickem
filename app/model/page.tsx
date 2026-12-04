@@ -188,7 +188,7 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
                     return (
                       <tr key={g.id} className="align-top">
                         <td className="border border-gray-200 p-2">
-                          <div className="flex items-center gap-2 font-medium">
+                          <div className="flex items-center gap-2 font-medium whitespace-nowrap">
                             {g.awayLogo && (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={g.awayLogo} alt="" className="h-7 w-7 object-contain" />
