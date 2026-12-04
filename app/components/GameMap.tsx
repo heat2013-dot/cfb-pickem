@@ -142,7 +142,7 @@ export default function GameMap({
         role="img"
         aria-label="Map of this week's game locations"
       >
-        <g fill="#e5e7eb" stroke="#ffffff" strokeWidth={1} strokeLinejoin="round">
+        <g fill="var(--map-land)" stroke="var(--map-line)" strokeWidth={1} strokeLinejoin="round">
           {statePaths.map((d, i) => (
             <path key={i} d={d} />
           ))}

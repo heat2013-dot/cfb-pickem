@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 // Fixed categorical order matching PICKERS -- color follows the person, never
 // their rank, so it can't repaint as the leaderboard shuffles week to week.
-const SERIES_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"];
+const SERIES_COLORS = [1, 2, 3, 4, 5].map((n) => `var(--series-${n})`);
 
 const WIDTH = 720;
 const HEIGHT = 320;
@@ -104,10 +104,10 @@ export default function StandingsChart({
                 x2={PLOT_W}
                 y1={yAt(t)}
                 y2={yAt(t)}
-                stroke="#e1e0d9"
+                stroke="var(--chart-grid)"
                 strokeWidth={1}
               />
-              <text x={-8} y={yAt(t)} dy="0.32em" textAnchor="end" fontSize={10} fill="#898781">
+              <text x={-8} y={yAt(t)} dy="0.32em" textAnchor="end" fontSize={10} fill="var(--chart-muted)">
                 {t}
               </text>
             </g>
@@ -121,7 +121,7 @@ export default function StandingsChart({
               y={PLOT_H + 18}
               textAnchor="middle"
               fontSize={10}
-              fill="#898781"
+              fill="var(--chart-muted)"
             >
               {wk}
             </text>
@@ -134,7 +134,7 @@ export default function StandingsChart({
               x2={xAt(hoverIdx!)}
               y1={0}
               y2={PLOT_H}
-              stroke="#c3c2b7"
+              stroke="var(--chart-axis)"
               strokeWidth={1}
             />
           )}
@@ -166,7 +166,7 @@ export default function StandingsChart({
                 cy={yAt(s.values[lastI])}
                 r={4}
                 fill={SERIES_COLORS[idx % SERIES_COLORS.length]}
-                stroke="#fcfcfb"
+                stroke="var(--chart-surface)"
                 strokeWidth={2}
               />
             );
@@ -181,7 +181,7 @@ export default function StandingsChart({
                 cy={yAt(s.values[hoverIdx!] ?? 0)}
                 r={4}
                 fill={SERIES_COLORS[idx % SERIES_COLORS.length]}
-                stroke="#fcfcfb"
+                stroke="var(--chart-surface)"
                 strokeWidth={2}
               />
             ))}
@@ -195,7 +195,7 @@ export default function StandingsChart({
               dy="0.32em"
               fontSize={11}
               fontWeight={600}
-              fill="#52514e"
+              fill="var(--chart-label)"
             >
               {picker}
             </text>
@@ -210,11 +210,11 @@ export default function StandingsChart({
                 width={108}
                 height={20 + tooltipRows.length * 15}
                 rx={6}
-                fill="#fcfcfb"
-                stroke="#c3c2b7"
+                fill="var(--chart-surface)"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
-              <text x={8} y={14} fontSize={10} fontWeight={600} fill="#0b0b0b">
+              <text x={8} y={14} fontSize={10} fontWeight={600} fill="var(--chart-ink)">
                 {weekLabels[hoverIdx!]}
               </text>
               {tooltipRows.map((row, i) => (
@@ -227,10 +227,10 @@ export default function StandingsChart({
                     stroke={SERIES_COLORS[row.idx % SERIES_COLORS.length]}
                     strokeWidth={2}
                   />
-                  <text x={14} y={0} fontSize={10} fill="#52514e">
+                  <text x={14} y={0} fontSize={10} fill="var(--chart-label)">
                     {row.picker}
                   </text>
-                  <text x={92} y={0} textAnchor="end" fontSize={10} fontWeight={600} fill="#0b0b0b">
+                  <text x={92} y={0} textAnchor="end" fontSize={10} fontWeight={600} fill="var(--chart-ink)">
                     {row.value}
                   </text>
                 </g>
