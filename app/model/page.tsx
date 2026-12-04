@@ -191,7 +191,7 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
                           <div className="flex items-center gap-2 font-medium whitespace-nowrap">
                             {g.awayLogo && (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={g.awayLogo} alt="" className="h-7 w-7 object-contain" />
+                              <img src={g.awayLogo} alt="" className="h-7 w-7 max-w-none flex-shrink-0 object-contain" />
                             )}
                             <span>
                               {formatRank(g.awayRank)}
@@ -200,7 +200,7 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
                             <span className="text-gray-400">@</span>
                             {g.homeLogo && (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={g.homeLogo} alt="" className="h-7 w-7 object-contain" />
+                              <img src={g.homeLogo} alt="" className="h-7 w-7 max-w-none flex-shrink-0 object-contain" />
                             )}
                             <span>
                               {formatRank(g.homeRank)}
