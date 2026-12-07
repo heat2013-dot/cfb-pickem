@@ -5,6 +5,8 @@
  * the championship game's own logo where a current one exists, otherwise the
  * conference logo. Events without a current logo fall back to showing their name.
  */
+import { cfpRound } from "@/lib/bowlWeeks";
+
 export interface GameEvent {
   name: string;
   logo: string | null;
@@ -27,6 +29,12 @@ const CONFERENCES: [RegExp, string][] = [
 ];
 
 const BOWLS: [RegExp, string][] = [
+  [/Fiesta/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/9/9d/Fiesta_Bowl_Logo.svg/250px-Fiesta_Bowl_Logo.svg.png"],
+  [/Cotton Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/3/3b/Cotton_Bowl_logo.svg/250px-Cotton_Bowl_logo.svg.png"],
+  [/Peach Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/3/39/Peach_Bowl_logo.svg/250px-Peach_Bowl_logo.svg.png"],
+  [/Rose Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a3/Rose_Bowl_Game_logo.svg/250px-Rose_Bowl_Game_logo.svg.png"],
+  [/Orange Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/5/51/Orange_Bowl_logo.svg/250px-Orange_Bowl_logo.svg.png"],
+  [/Sugar Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/9/98/Sugar_Bowl_Logo.svg/250px-Sugar_Bowl_Logo.svg.png"],
   [/\bLA Bowl/i, "https://upload.wikimedia.org/wikipedia/en/d/dc/LA_Bowl_Logo.png"],
   [/Salute to Veterans/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/fd/Salute_to_Veterans_Bowl_logo.webp/250px-Salute_to_Veterans_Bowl_logo.webp"],
   [/\bCure Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/fe/CureBowlLogo24.svg/250px-CureBowlLogo24.svg.png"],
@@ -76,7 +84,12 @@ export function gameEvent(
   if ([game.homeTeam, game.awayTeam].every((t) => t === "Army" || t === "Navy")) {
     return { name: "Army–Navy Game", logo: ARMY_NAVY_LOGO };
   }
-  if (/playoff|national championship|\bCFP\b/i.test(note)) return { name: note, logo: CFP_LOGO };
+  if (/playoff|national championship|\bCFP\b/i.test(note)) {
+    // quarterfinals and semifinals are hosted by the New Year's Six bowls, so they use the bowl's logo
+    const round = cfpRound(note);
+    const bowl = round === 2 || round === 3 ? find(BOWLS, note) : null;
+    return { name: note, logo: bowl ?? CFP_LOGO };
+  }
   if (!postseason) {
     return /championship/i.test(note) ? { name: note, logo: find(CONFERENCES, note) } : null;
   }
