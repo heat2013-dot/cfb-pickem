@@ -7,6 +7,7 @@
 export interface LiveInfo {
   state: "pre" | "in" | "post";
   detail: string; // e.g. "7:29 - 4th", "Halftime", "Final"
+  final: boolean; // finished (not postponed or suspended), so the score can be graded
   homeScore: number | null;
   awayScore: number | null;
 }
@@ -15,7 +16,7 @@ const SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/colle
 
 interface RawEvent {
   id: string;
-  status: { type: { state: string; shortDetail: string } };
+  status: { type: { state: string; shortDetail: string; completed?: boolean; name?: string } };
   competitions: { competitors: { homeAway: string; score?: string }[] }[];
 }
 
@@ -49,6 +50,7 @@ async function fetchDay(date: string): Promise<Map<number, LiveInfo>> {
     data.set(Number(e.id), {
       state,
       detail: e.status.type.shortDetail,
+      final: state === "post" && e.status.type.completed === true && /^STATUS_FINAL/.test(e.status.type.name ?? ""),
       homeScore: home?.score != null ? Number(home.score) : null,
       awayScore: away?.score != null ? Number(away.score) : null,
     });

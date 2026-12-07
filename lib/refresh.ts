@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getGamesForWeek, type SeasonType } from "@/lib/cfbd";
-import { gradePick } from "@/lib/grade";
+import { finalizeGame } from "@/lib/grading";
 import { resolveCfbdQueryWeek, gamesForWeek, refreshWeek, advanceToNextWeek, backfillVenues } from "@/lib/sync";
 import { runModel } from "@/lib/model/run";
 
@@ -27,25 +27,8 @@ export async function pullResults(weekId: number) {
   let gamesGraded = 0;
   for (const game of week.games) {
     const latest = cfbdById.get(game.cfbdGameId);
-    if (latest?.completed && game.status !== "final") {
-      await prisma.game.update({
-        where: { id: game.id },
-        data: { status: "final", homeScore: latest.homeScore, awayScore: latest.awayScore },
-      });
-
-      const picks = await prisma.pick.findMany({ where: { gameId: game.id } });
-      for (const pick of picks) {
-        const isCorrect = gradePick({
-          betType: pick.betType,
-          side: pick.side,
-          homeScore: latest.homeScore!,
-          awayScore: latest.awayScore!,
-          spread: game.spread,
-          overUnder: game.overUnder,
-        });
-        await prisma.pick.update({ where: { id: pick.id }, data: { isCorrect } });
-      }
-      gamesGraded++;
+    if (latest?.completed && game.status !== "final" && latest.homeScore != null && latest.awayScore != null) {
+      if (await finalizeGame(game.id, latest.homeScore, latest.awayScore)) gamesGraded++;
     }
   }
 
