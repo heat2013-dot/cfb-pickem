@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { weekName } from "@/lib/format";
+import { getPlayoffEvents } from "@/lib/espn";
 import { BOWLS_TAB, CFP_TAB, cfpRound } from "@/lib/bowlWeeks";
 import {
   getCurrentWeek,
@@ -122,6 +123,39 @@ export function gamesForWeek(
   const queryWeekNumber = resolveCfbdQueryWeek(weekNumber, seasonType);
   const buckets = bucketsForQueryWeek(queryWeekNumber, seasonType, rawGames);
   return buckets.find((b) => b.weekNumber === weekNumber)?.games ?? (seasonType === "postseason" ? [] : rawGames);
+}
+
+/**
+ * Adds playoff games CFBD hasn't listed yet (later rounds, with "TBD" for teams
+ * still to be decided) so the whole bracket shows up. A game CFBD already has --
+ * by id, or by its unique round/bowl note -- is left to CFBD.
+ */
+async function withPlayoffPlaceholders(season: number, cfbdGames: CfbdGame[]): Promise<CfbdGame[]> {
+  let events;
+  try {
+    events = await getPlayoffEvents(season);
+  } catch (err) {
+    console.error("playoff placeholders unavailable", err);
+    return cfbdGames;
+  }
+  const haveId = new Set(cfbdGames.map((g) => g.id));
+  const haveNote = new Set(cfbdGames.filter((g) => cfpRound(g.notes) > 1).map((g) => g.notes));
+  const extra: CfbdGame[] = events
+    .filter((e) => !haveId.has(e.id) && !(cfpRound(e.note) > 1 && haveNote.has(e.note)))
+    .map((e) => ({
+      id: e.id,
+      startDate: e.date,
+      completed: false,
+      homeId: e.home.id,
+      homeTeam: e.home.name,
+      homeScore: null,
+      awayId: e.away.id,
+      awayTeam: e.away.name,
+      awayScore: null,
+      venueId: null,
+      notes: e.note,
+    }));
+  return [...cfbdGames, ...extra];
 }
 
 function venueFields(venueId: number | null, venues: Map<number, Venue>) {
@@ -309,7 +343,8 @@ export async function syncWeek(
   seasonType: SeasonType,
   { makeCurrent = true }: { makeCurrent?: boolean } = {}
 ) {
-  const games = await getGamesForWeek(season, weekNumber, seasonType);
+  let games = await getGamesForWeek(season, weekNumber, seasonType);
+  if (seasonType === "postseason") games = await withPlayoffPlaceholders(season, games);
   const rankings = await resolveRankings(season, weekNumber, seasonType, games);
   if (!rankings) {
     return { synced: false, reason: "No poll published yet for this week." };
@@ -478,7 +513,8 @@ export async function refreshWeek(weekId: number) {
   const seasonType = week.seasonType as SeasonType;
   const queryWeekNumber = resolveCfbdQueryWeek(week.weekNumber, seasonType);
 
-  const rawGames = await getGamesForWeek(week.season, queryWeekNumber, seasonType);
+  let rawGames = await getGamesForWeek(week.season, queryWeekNumber, seasonType);
+  if (seasonType === "postseason") rawGames = await withPlayoffPlaceholders(week.season, rawGames);
   const games = gamesForWeek(week.weekNumber, seasonType, rawGames);
   const rankings = await resolveRankings(week.season, queryWeekNumber, seasonType, games);
   if (!rankings) {

@@ -57,7 +57,11 @@ export default function PickButtons({
 
   if (locked) {
     if (!currentPick) {
-      return <span className="text-xs text-gray-400">no pick</span>;
+      return (
+        <span className="text-xs text-gray-400">
+          {homeTeam === "TBD" || awayTeam === "TBD" ? "teams TBD" : "no pick"}
+        </span>
+      );
     }
 
     let resultClass = "bg-gray-100 text-gray-600";

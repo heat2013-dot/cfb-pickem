@@ -33,6 +33,11 @@ export function weekIsComplete(
   return true;
 }
 
+/** A playoff game whose teams aren't both decided yet. */
+export function teamsUnknown(game: { homeTeam: string; awayTeam: string }): boolean {
+  return game.homeTeam === "TBD" || game.awayTeam === "TBD";
+}
+
 export function formatRank(rank: number | null): string {
   return rank ? `#${rank} ` : "";
 }

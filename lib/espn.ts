@@ -20,6 +20,53 @@ interface RawEvent {
   competitions: { competitors: { homeAway: string; score?: string }[] }[];
 }
 
+export interface PlayoffEvent {
+  id: number;
+  date: string;
+  note: string;
+  home: { id: number; name: string };
+  away: { id: number; name: string };
+}
+
+interface RawPlayoffEvent {
+  id: string;
+  date: string;
+  name?: string;
+  competitions: {
+    notes?: { headline?: string }[];
+    competitors: { homeAway: string; team: { id: string; location?: string; displayName?: string } }[];
+  }[];
+}
+
+/**
+ * Every College Football Playoff game of a season, in one request. ESPN lists
+ * later rounds as soon as the bracket exists, with "TBD" for teams not yet
+ * decided (CFBD only adds a game once both teams are known).
+ */
+export async function getPlayoffEvents(season: number): Promise<PlayoffEvent[]> {
+  const res = await fetch(`${SCOREBOARD}?dates=${season}&seasontype=3&limit=400`, {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`ESPN playoff scoreboard failed (${res.status})`);
+  const json = (await res.json()) as { events?: RawPlayoffEvent[] };
+
+  const side = (e: RawPlayoffEvent, homeAway: string) => {
+    const team = e.competitions?.[0]?.competitors.find((c) => c.homeAway === homeAway)?.team;
+    const id = Number(team?.id);
+    const known = team && id > 0;
+    return { id: known ? id : 0, name: known ? (team.location ?? team.displayName ?? "TBD") : "TBD" };
+  };
+
+  const events: PlayoffEvent[] = [];
+  for (const e of json.events ?? []) {
+    const note = e.competitions?.[0]?.notes?.[0]?.headline ?? "";
+    if (!/college football playoff/i.test(note)) continue;
+    events.push({ id: Number(e.id), date: e.date, note, home: side(e, "home"), away: side(e, "away") });
+  }
+  return events;
+}
+
 // ESPN groups games by Eastern-time calendar day.
 const etDay = (ms: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(ms)).replace(/-/g, "");

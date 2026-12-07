@@ -23,6 +23,9 @@ export async function setPick(
   if (game.week.picksLocked || game.startDate.getTime() <= Date.now()) {
     throw new Error("Picks are locked");
   }
+  if (game.homeTeam === "TBD" || game.awayTeam === "TBD") {
+    throw new Error("Both teams aren't set yet");
+  }
 
   await prisma.pick.upsert({
     where: { gameId_picker: { gameId, picker } },

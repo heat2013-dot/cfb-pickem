@@ -51,7 +51,7 @@ export interface CfbdGame {
 
 /** CFBD serves team logos from a predictable CDN path keyed by team id. */
 export function logoUrl(teamId: number | null | undefined): string | null {
-  return teamId != null ? `https://cdn.collegefootballdata.com/logos/64/${teamId}.png` : null;
+  return teamId != null && teamId > 0 ? `https://cdn.collegefootballdata.com/logos/64/${teamId}.png` : null;
 }
 
 export interface CfbdLine {

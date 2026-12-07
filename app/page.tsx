@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
-import { formatRank, formatSpread, weekIsComplete, weekLabel, weekName } from "@/lib/format";
+import { formatRank, formatSpread, teamsUnknown, weekIsComplete, weekLabel, weekName } from "@/lib/format";
 import { networkLogoUrl } from "@/lib/cfbd";
 import PickButtons from "@/app/components/PickButtons";
 import GameCard from "@/app/components/GameCard";
@@ -98,7 +98,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   const gameViews = games.map((game) => ({
     game,
-    locked: picksLocked || game.startDate.getTime() <= now || game.status === "final",
+    locked: picksLocked || game.startDate.getTime() <= now || game.status === "final" || teamsUnknown(game),
     event: selectedWeek ? gameEvent(game, selectedWeek) : null,
   }));
   const showEvents = gameViews.some((v) => v.event);
