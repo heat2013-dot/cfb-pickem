@@ -12,7 +12,7 @@ export interface GameEvent {
   logo: string | null;
 }
 
-const CFP_LOGO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Logo_of_college_football_playoff.svg/250px-Logo_of_college_football_playoff.svg.png";
+const CFP_LOGO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/College_Football_Playoff_Logo_%282026_Update%29.svg/250px-College_Football_Playoff_Logo_%282026_Update%29.svg.png";
 const ARMY_NAVY_LOGO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Army-Navy_football_game_logo.svg/250px-Army-Navy_football_game_logo.svg.png";
 
 const CONFERENCES: [RegExp, string][] = [
@@ -29,6 +29,11 @@ const CONFERENCES: [RegExp, string][] = [
 ];
 
 const BOWLS: [RegExp, string][] = [
+  [/Frisco Football Classic/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/3/34/Frisco_Football_Classic.png/250px-Frisco_Football_Classic.png"],
+  [/Cactus Bowl/i, "https://upload.wikimedia.org/wikipedia/en/2/24/Cactus_Bowl_logo.webp"],
+  [/San Juan Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/5/51/San_Juan_Bowl_logo.png/250px-San_Juan_Bowl_logo.png"],
+  [/Puerto Rico Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/fd/Puerto_Rico_Bowl_logo.png/250px-Puerto_Rico_Bowl_logo.png"],
+  [/Poinsettia/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/7/78/Poinsettia_Bowl_logo.svg/250px-Poinsettia_Bowl_logo.svg.png"],
   [/Fiesta/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/9/9d/Fiesta_Bowl_Logo.svg/250px-Fiesta_Bowl_Logo.svg.png"],
   [/Cotton Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/3/3b/Cotton_Bowl_logo.svg/250px-Cotton_Bowl_logo.svg.png"],
   [/Peach Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/3/39/Peach_Bowl_logo.svg/250px-Peach_Bowl_logo.svg.png"],
@@ -62,12 +67,12 @@ const BOWLS: [RegExp, string][] = [
   [/Alamo Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/d/d6/Valero_Alamo_Bowl_logo.svg/250px-Valero_Alamo_Bowl_logo.svg.png"],
   [/ReliaQuest/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f0/ReliaQuest_Bowl_logo.png/250px-ReliaQuest_Bowl_logo.png"],
   [/\bSun Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/5/51/Old_El_Paso_Sun_Bowl_logo.png/250px-Old_El_Paso_Sun_Bowl_logo.png"],
-  [/Citrus Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/7/7c/Citrus_Bowl_logo_2026.png/250px-Citrus_Bowl_logo_2026.png"],
+  [/Citrus Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/6/61/Ethos_Citrus_Bowl.png/250px-Ethos_Citrus_Bowl.png"],
   [/Las Vegas Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/e/e4/Las_Vegas_Bowl_35.png/250px-Las_Vegas_Bowl_35.png"],
   [/Armed Forces/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a0/Lockheed_Martin_Armed_Forces_Bowl_logo.svg/250px-Lockheed_Martin_Armed_Forces_Bowl_logo.svg.png"],
   [/Liberty Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/4/42/AutoZone_Liberty_Bowl_logo.svg/250px-AutoZone_Liberty_Bowl_logo.svg.png"],
   [/Duke'?s Mayo/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4e/Duke%27s_Mayo_Bowl_logo.svg/250px-Duke%27s_Mayo_Bowl_logo.svg.png"],
-  [/Holiday Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/d/de/Holiday_Bowl_26.png/250px-Holiday_Bowl_26.png"],
+  [/Holiday Bowl/i, "https://thumb.wikimedia.org/wikipedia/en/thumb/2/22/The_Onion_Holiday_Bowl_logo.png/250px-The_Onion_Holiday_Bowl_logo.png"],
 ];
 
 const find = (list: [RegExp, string][], note: string) => list.find(([re]) => re.test(note))?.[1] ?? null;
