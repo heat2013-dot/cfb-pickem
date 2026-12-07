@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { pullResults } from "@/lib/refresh";
-import { currentWeekIsStale, refreshWeek, syncCurrentWeek } from "@/lib/sync";
+import { currentWeekIsStale, syncCurrentWeek, syncWeek } from "@/lib/sync";
 import { runModel } from "@/lib/model/run";
 
 export const dynamic = "force-dynamic";
@@ -29,15 +29,16 @@ export async function GET(request: NextRequest) {
     // (new playoff rounds), so refresh it daily instead of advancing.
     const advanced =
       week.seasonType === "postseason"
-        ? await refreshWeek(week.id)
+        ? await syncWeek(week.season, 1, "postseason")
         : (await currentWeekIsStale())
           ? await syncCurrentWeek()
           : null;
 
     // Ahead of bowl season, keep its matchups and lines fresh while Army-Navy week is current.
     if (week.seasonType === "regular" && week.weekNumber >= 15) {
-      const bowls = await prisma.week.findFirst({ where: { season: week.season, seasonType: "postseason" } });
-      if (bowls && !bowls.isCurrent) await refreshWeek(bowls.id).catch((err) => console.error("bowl refresh failed", err));
+      await syncWeek(week.season, 1, "postseason", { makeCurrent: false }).catch((err) =>
+        console.error("bowl sync failed", err)
+      );
     }
 
     // Grade games left over in weeks that are no longer current.

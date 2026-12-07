@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { weekName } from "@/lib/format";
 import {
   getCurrentWeek,
   getTop25,
@@ -65,8 +66,25 @@ function splitByDateGap(games: CfbdGame[]): { early: CfbdGame[]; late: CfbdGame[
  * needs to query CFBD for a Week 0 record must route through here rather
  * than passing weekNumber straight through.
  */
-export function resolveCfbdQueryWeek(weekNumber: number): number {
+export function resolveCfbdQueryWeek(weekNumber: number, seasonType: SeasonType = "regular"): number {
+  // CFBD keeps the whole postseason in week 1; our bowl/CFP-round tabs are carved out of it below
+  if (seasonType === "postseason") return 1;
   return weekNumber === 0 ? 1 : weekNumber;
+}
+
+/**
+ * Postseason tab for a game: 1 = every non-playoff bowl, then one tab per
+ * College Football Playoff round (2 first round, 3 quarterfinals, 4 semifinals,
+ * 5 national championship).
+ */
+export function postseasonTab(g: CfbdGame): number {
+  const note = g.notes ?? "";
+  if (!/playoff|\bCFP\b/i.test(note)) return 1;
+  if (/national championship/i.test(note)) return 5;
+  if (/semifinal/i.test(note)) return 4;
+  if (/quarterfinal/i.test(note)) return 3;
+  if (/first round/i.test(note)) return 2;
+  return 1;
 }
 
 /**
@@ -79,6 +97,15 @@ function bucketsForQueryWeek(
   seasonType: SeasonType,
   games: CfbdGame[]
 ): { weekNumber: number; games: CfbdGame[] }[] {
+  if (seasonType === "postseason") {
+    const byTab = new Map<number, CfbdGame[]>();
+    for (const g of games) {
+      const tab = postseasonTab(g);
+      if (!byTab.has(tab)) byTab.set(tab, []);
+      byTab.get(tab)!.push(g);
+    }
+    return [...byTab.entries()].sort((a, b) => a[0] - b[0]).map(([weekNumber, tabGames]) => ({ weekNumber, games: tabGames }));
+  }
   if (queryWeekNumber !== 1 || seasonType !== "regular") {
     return [{ weekNumber: queryWeekNumber, games }];
   }
@@ -101,9 +128,9 @@ export function gamesForWeek(
   seasonType: SeasonType,
   rawGames: CfbdGame[]
 ): CfbdGame[] {
-  const queryWeekNumber = resolveCfbdQueryWeek(weekNumber);
+  const queryWeekNumber = resolveCfbdQueryWeek(weekNumber, seasonType);
   const buckets = bucketsForQueryWeek(queryWeekNumber, seasonType, rawGames);
-  return buckets.find((b) => b.weekNumber === weekNumber)?.games ?? rawGames;
+  return buckets.find((b) => b.weekNumber === weekNumber)?.games ?? (seasonType === "postseason" ? [] : rawGames);
 }
 
 function venueFields(venueId: number | null, venues: Map<number, Venue>) {
@@ -344,16 +371,18 @@ export async function syncWeek(
     syncedWeeks.push({ weekNumber: bucket.weekNumber, gamesUpserted });
   }
 
-  // The "current" week is the earliest bucket whose games haven't finished
-  // yet; if every bucket is in the past, fall back to the latest one.
+  // The "current" week is the one holding the next game that hasn't wrapped
+  // up yet; if everything is in the past, fall back to the latest bucket.
   const now = Date.now();
   let currentWeekNumber = buckets[buckets.length - 1].weekNumber;
+  let soonest = Infinity;
   for (const bucket of buckets) {
-    if (bucket.games.length === 0) continue;
-    const lastStart = Math.max(...bucket.games.map((g) => new Date(g.startDate).getTime()));
-    if (lastStart + DAY_MS > now) {
-      currentWeekNumber = bucket.weekNumber;
-      break;
+    for (const g of bucket.games) {
+      const start = new Date(g.startDate).getTime();
+      if (start + DAY_MS > now && start < soonest) {
+        soonest = start;
+        currentWeekNumber = bucket.weekNumber;
+      }
     }
   }
   if (makeCurrent) {
@@ -403,7 +432,11 @@ export async function advanceToNextWeek(currentWeekId: number) {
     return { advanced: false, reason: "Current week not found." };
   }
   if (current.seasonType === "postseason") {
-    return { advanced: false, reason: "Already in bowl season." };
+    // Bowl season is one sync: it adds playoff rounds as their matchups are set and re-picks the current tab.
+    const result = await syncWeek(current.season, 1, "postseason");
+    if (!result.synced) return { advanced: false, reason: result.reason ?? "Could not sync bowl season." };
+    const now = await prisma.week.findFirst({ where: { isCurrent: true } });
+    return { advanced: !!now && now.id !== current.id, label: now ? weekName(now) : undefined, ...result };
   }
 
   // the next regular week, or the bowls once the regular season runs out
@@ -435,7 +468,8 @@ export async function advanceToNextWeek(currentWeekId: number) {
   if (!result.synced) {
     return { advanced: false, reason: result.reason ?? "Could not sync next week." };
   }
-  return { advanced: true, ...result };
+  const now = await prisma.week.findFirst({ where: { isCurrent: true } });
+  return { advanced: true, label: now ? weekName(now) : undefined, ...result };
 }
 
 /**
@@ -451,7 +485,7 @@ export async function refreshWeek(weekId: number) {
   }
 
   const seasonType = week.seasonType as SeasonType;
-  const queryWeekNumber = resolveCfbdQueryWeek(week.weekNumber);
+  const queryWeekNumber = resolveCfbdQueryWeek(week.weekNumber, seasonType);
 
   const rawGames = await getGamesForWeek(week.season, queryWeekNumber, seasonType);
   const games = gamesForWeek(week.weekNumber, seasonType, rawGames);

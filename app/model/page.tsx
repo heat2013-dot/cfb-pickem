@@ -1,8 +1,10 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
 import { formatRank, formatSpread, weekLabel, weekName } from "@/lib/format";
 import WeekSelector from "@/app/components/WeekSelector";
+import { bowlWeekHeadings, isBowlTab } from "@/lib/bowlWeeks";
 import { LiveScoresProvider, LiveResult } from "@/app/components/LiveScores";
 import backtest from "@/lib/model/backtest.json";
 
@@ -95,6 +97,8 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
     })
     : null;
 
+  const weekHeadings = selectedWeek && isBowlTab(selectedWeek) ? bowlWeekHeadings(games) : new Map<number, { label: string; index: number }>();
+
   const weekPicks = games.flatMap((g) => (g.modelPick?.isCorrect != null ? [g.modelPick] : []));
   const weekRecord = tally(weekPicks);
 
@@ -185,8 +189,27 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
                   {games.map((g) => {
                     const p = g.modelPick;
                     const isFinal = g.status === "final";
+                    const heading = weekHeadings.get(g.id);
                     return (
-                      <tr key={g.id} className="align-top">
+                      <Fragment key={g.id}>
+                      {heading && (
+                        <>
+                          {heading.index > 0 && (
+                            <tr aria-hidden="true">
+                              <td colSpan={7} className="h-10 border-0 p-0" />
+                            </tr>
+                          )}
+                          <tr>
+                            <td
+                              colSpan={7}
+                              className="border border-gray-300 bg-gray-100 p-2 text-xs font-semibold uppercase tracking-wide text-gray-600"
+                            >
+                              {heading.label}
+                            </td>
+                          </tr>
+                        </>
+                      )}
+                      <tr className="align-top">
                         <td className="border border-gray-200 p-2">
                           <div className="flex items-center gap-2 font-medium whitespace-nowrap">
                             {g.awayLogo && (
@@ -271,6 +294,7 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
                           </LiveResult>
                         </td>
                       </tr>
+                      </Fragment>
                     );
                   })}
                 </tbody>

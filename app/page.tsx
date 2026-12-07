@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
@@ -8,6 +9,7 @@ import GameCard from "@/app/components/GameCard";
 import RefreshButton from "@/app/components/RefreshButton";
 import EventLogo from "@/app/components/EventLogo";
 import { gameEvent } from "@/lib/events";
+import { bowlWeekHeadings, isBowlTab } from "@/lib/bowlWeeks";
 import WeekSelector from "@/app/components/WeekSelector";
 import PollTables from "@/app/components/PollTables";
 import PrintButton from "@/app/components/PrintButton";
@@ -100,6 +102,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     event: selectedWeek ? gameEvent(game, selectedWeek) : null,
   }));
   const showEvents = gameViews.some((v) => v.event);
+  const weekHeadings = selectedWeek && isBowlTab(selectedWeek) ? bowlWeekHeadings(games) : new Map<number, { label: string; index: number }>();
+  const columnCount = (showEvents ? 1 : 0) + 4 + PICKERS.length;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8">
@@ -245,7 +249,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <LiveScoresProvider weekId={selectedWeek.id}>
               <div id="picks-cards" className="space-y-3 sm:hidden">
                 {gameViews.map(({ game, locked, event }) => (
-                  <GameCard key={game.id} game={game} locked={locked} event={event} />
+                  <Fragment key={game.id}>
+                    {weekHeadings.get(game.id) && (
+                      <div className={`text-xs font-semibold uppercase tracking-wide text-gray-500 ${weekHeadings.get(game.id)!.index > 0 ? "pt-8" : ""}`}>
+                        {weekHeadings.get(game.id)!.label}
+                      </div>
+                    )}
+                    <GameCard game={game} locked={locked} event={event} />
+                  </Fragment>
                 ))}
               </div>
 
@@ -267,8 +278,27 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   </thead>
                   <tbody>
                     {gameViews.map(({ game, locked, event }) => {
+                      const heading = weekHeadings.get(game.id);
                       return (
-                        <tr key={game.id} className="align-top">
+                        <Fragment key={game.id}>
+                        {heading && (
+                          <>
+                            {heading.index > 0 && (
+                              <tr aria-hidden="true">
+                                <td colSpan={columnCount} className="h-10 border-0 p-0" />
+                              </tr>
+                            )}
+                            <tr>
+                              <td
+                                colSpan={columnCount}
+                                className="border border-gray-300 bg-gray-100 p-2 text-xs font-semibold uppercase tracking-wide text-gray-600"
+                              >
+                                {heading.label}
+                              </td>
+                            </tr>
+                          </>
+                        )}
+                        <tr className="align-top">
                         {showEvents && (
                           <td className="border border-gray-200 p-2 align-middle">
                             {event && <EventLogo event={event} />}
@@ -376,6 +406,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                           );
                         })}
                       </tr>
+                        </Fragment>
                       );
                     })}
                   </tbody>

@@ -3,23 +3,26 @@ export function formatSpread(value: number): string {
   return value > 0 ? `+${value}` : `${value}`;
 }
 
+// Bowl season is split into tabs: week 1 holds every non-playoff bowl, then one tab per playoff round.
+const POSTSEASON_LABELS: Record<number, string> = {
+  1: "Bowls",
+  2: "CFP Round 1",
+  3: "CFP Quarterfinals",
+  4: "CFP Semifinals",
+  5: "CFP Final",
+};
+
 export function weekLabel(week: { weekNumber: number; seasonType: string }): string {
-  return week.seasonType === "postseason" ? "Bowls" : `Wk ${week.weekNumber}`;
+  return week.seasonType === "postseason" ? (POSTSEASON_LABELS[week.weekNumber] ?? "Bowls") : `Wk ${week.weekNumber}`;
 }
 
 export function weekName(week: { weekNumber: number; seasonType: string }): string {
-  return week.seasonType === "postseason" ? "Bowl Season" : `Week ${week.weekNumber}`;
+  if (week.seasonType !== "postseason") return `Week ${week.weekNumber}`;
+  return week.weekNumber === 1 ? "Bowl Season" : weekLabel(week);
 }
 
-/**
- * Whether a week is finished enough to name its loser. Bowl season keeps
- * adding playoff games, so it only counts once the title game is long past.
- */
-export function weekIsComplete(
-  week: { season: number; seasonType: string },
-  games: { status: string }[]
-): boolean {
-  if (week.seasonType === "postseason" && Date.now() < Date.UTC(week.season + 1, 0, 28)) return false;
+/** Whether every game in a week is final, so its loser can be named. */
+export function weekIsComplete(_week: { season: number; seasonType: string }, games: { status: string }[]): boolean {
   return games.length > 0 && games.every((g) => g.status === "final");
 }
 

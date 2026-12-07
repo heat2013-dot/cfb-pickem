@@ -19,7 +19,7 @@ export async function pullResults(weekId: number) {
   }
 
   const seasonType = week.seasonType as SeasonType;
-  const queryWeekNumber = resolveCfbdQueryWeek(week.weekNumber);
+  const queryWeekNumber = resolveCfbdQueryWeek(week.weekNumber, seasonType);
   const rawGames = await getGamesForWeek(week.season, queryWeekNumber, seasonType);
   const cfbdGames = gamesForWeek(week.weekNumber, seasonType, rawGames);
   const cfbdById = new Map(cfbdGames.map((g) => [g.id, g]));
