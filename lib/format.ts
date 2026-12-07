@@ -3,13 +3,10 @@ export function formatSpread(value: number): string {
   return value > 0 ? `+${value}` : `${value}`;
 }
 
-// Bowl season is split into tabs: week 1 holds every non-playoff bowl, then one tab per playoff round.
+// Bowl season has two tabs: week 1 holds every non-playoff bowl, week 2 the whole College Football Playoff.
 const POSTSEASON_LABELS: Record<number, string> = {
   1: "Bowls",
-  2: "CFP Round 1",
-  3: "CFP Quarterfinals",
-  4: "CFP Semifinals",
-  5: "CFP Final",
+  2: "CFP",
 };
 
 export function weekLabel(week: { weekNumber: number; seasonType: string }): string {
@@ -18,12 +15,22 @@ export function weekLabel(week: { weekNumber: number; seasonType: string }): str
 
 export function weekName(week: { weekNumber: number; seasonType: string }): string {
   if (week.seasonType !== "postseason") return `Week ${week.weekNumber}`;
-  return week.weekNumber === 1 ? "Bowl Season" : weekLabel(week);
+  return week.weekNumber === 1 ? "Bowl Season" : "College Football Playoff";
 }
 
-/** Whether every game in a week is final, so its loser can be named. */
-export function weekIsComplete(_week: { season: number; seasonType: string }, games: { status: string }[]): boolean {
-  return games.length > 0 && games.every((g) => g.status === "final");
+/**
+ * Whether every game in a week is final, so its loser can be named. The playoff
+ * tab gains a round at a time, so it only counts once the national championship is in.
+ */
+export function weekIsComplete(
+  week: { seasonType: string; weekNumber: number },
+  games: { status: string; notes?: string | null }[]
+): boolean {
+  if (games.length === 0 || !games.every((g) => g.status === "final")) return false;
+  if (week.seasonType === "postseason" && week.weekNumber === 2) {
+    return games.some((g) => /national championship/i.test(g.notes ?? ""));
+  }
+  return true;
 }
 
 export function formatRank(rank: number | null): string {

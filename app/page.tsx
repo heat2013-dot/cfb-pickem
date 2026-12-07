@@ -9,7 +9,7 @@ import GameCard from "@/app/components/GameCard";
 import RefreshButton from "@/app/components/RefreshButton";
 import EventLogo from "@/app/components/EventLogo";
 import { gameEvent } from "@/lib/events";
-import { bowlWeekHeadings, isBowlTab } from "@/lib/bowlWeeks";
+import { tabHeadings } from "@/lib/bowlWeeks";
 import WeekSelector from "@/app/components/WeekSelector";
 import PollTables from "@/app/components/PollTables";
 import PrintButton from "@/app/components/PrintButton";
@@ -102,7 +102,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     event: selectedWeek ? gameEvent(game, selectedWeek) : null,
   }));
   const showEvents = gameViews.some((v) => v.event);
-  const weekHeadings = selectedWeek && isBowlTab(selectedWeek) ? bowlWeekHeadings(games) : new Map<number, { label: string; index: number }>();
+  const weekHeadings = selectedWeek ? tabHeadings(selectedWeek, games) : new Map<number, { label: string; index: number }>();
   const columnCount = (showEvents ? 1 : 0) + 4 + PICKERS.length;
 
   return (

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { weekName } from "@/lib/format";
+import { BOWLS_TAB, CFP_TAB, cfpRound } from "@/lib/bowlWeeks";
 import {
   getCurrentWeek,
   getTop25,
@@ -72,19 +73,9 @@ export function resolveCfbdQueryWeek(weekNumber: number, seasonType: SeasonType 
   return weekNumber === 0 ? 1 : weekNumber;
 }
 
-/**
- * Postseason tab for a game: 1 = every non-playoff bowl, then one tab per
- * College Football Playoff round (2 first round, 3 quarterfinals, 4 semifinals,
- * 5 national championship).
- */
+/** Postseason tab for a game: every non-playoff bowl on one tab, the whole College Football Playoff on another. */
 export function postseasonTab(g: CfbdGame): number {
-  const note = g.notes ?? "";
-  if (!/playoff|\bCFP\b/i.test(note)) return 1;
-  if (/national championship/i.test(note)) return 5;
-  if (/semifinal/i.test(note)) return 4;
-  if (/quarterfinal/i.test(note)) return 3;
-  if (/first round/i.test(note)) return 2;
-  return 1;
+  return cfpRound(g.notes) ? CFP_TAB : BOWLS_TAB;
 }
 
 /**

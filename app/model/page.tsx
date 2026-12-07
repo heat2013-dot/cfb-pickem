@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
 import { formatRank, formatSpread, weekLabel, weekName } from "@/lib/format";
 import WeekSelector from "@/app/components/WeekSelector";
-import { bowlWeekHeadings, isBowlTab } from "@/lib/bowlWeeks";
+import { tabHeadings } from "@/lib/bowlWeeks";
 import { LiveScoresProvider, LiveResult } from "@/app/components/LiveScores";
 import backtest from "@/lib/model/backtest.json";
 
@@ -97,7 +97,7 @@ export default async function ModelPage({ searchParams }: PageProps<"/model">) {
     })
     : null;
 
-  const weekHeadings = selectedWeek && isBowlTab(selectedWeek) ? bowlWeekHeadings(games) : new Map<number, { label: string; index: number }>();
+  const weekHeadings = selectedWeek ? tabHeadings(selectedWeek, games) : new Map<number, { label: string; index: number }>();
 
   const weekPicks = games.flatMap((g) => (g.modelPick?.isCorrect != null ? [g.modelPick] : []));
   const weekRecord = tally(weekPicks);
