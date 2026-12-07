@@ -34,6 +34,12 @@ export async function GET(request: NextRequest) {
           ? await syncCurrentWeek()
           : null;
 
+    // Ahead of bowl season, keep its matchups and lines fresh while Army-Navy week is current.
+    if (week.seasonType === "regular" && week.weekNumber >= 15) {
+      const bowls = await prisma.week.findFirst({ where: { season: week.season, seasonType: "postseason" } });
+      if (bowls && !bowls.isCurrent) await refreshWeek(bowls.id).catch((err) => console.error("bowl refresh failed", err));
+    }
+
     // Grade games left over in weeks that are no longer current.
     const stragglers = await prisma.week.findMany({
       where: {

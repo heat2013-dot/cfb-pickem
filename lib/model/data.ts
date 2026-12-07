@@ -79,17 +79,20 @@ export function parseWeather(raw: RawWeather[]): Map<number, Weather> {
 }
 
 // ------------------------------------------------------------------ fetchers (one CFBD call each)
+// The model is a bonus on top of Refresh, so give up on a slow CFBD rather than hold everything up.
+const MODEL_FETCH_TIMEOUT_MS = 40_000;
+
 export async function fetchModelSeasonData(season: number, includePostseason: boolean) {
   const [games, post, lines, adv, weather, postWeather] = await Promise.all([
-    cfbdFetch<RawGame[]>("/games", { year: season, classification: "fbs" }),
+    cfbdFetch<RawGame[]>("/games", { year: season, classification: "fbs" }, MODEL_FETCH_TIMEOUT_MS),
     includePostseason
-      ? cfbdFetch<RawGame[]>("/games", { year: season, classification: "fbs", seasonType: "postseason" })
+      ? cfbdFetch<RawGame[]>("/games", { year: season, classification: "fbs", seasonType: "postseason" }, MODEL_FETCH_TIMEOUT_MS)
       : Promise.resolve([] as RawGame[]),
-    cfbdFetch<RawLineGame[]>("/lines", { year: season }),
-    cfbdFetch<RawAdv[]>("/stats/game/advanced", { year: season }),
-    cfbdFetch<RawWeather[]>("/games/weather", { year: season }),
+    cfbdFetch<RawLineGame[]>("/lines", { year: season }, MODEL_FETCH_TIMEOUT_MS),
+    cfbdFetch<RawAdv[]>("/stats/game/advanced", { year: season }, MODEL_FETCH_TIMEOUT_MS),
+    cfbdFetch<RawWeather[]>("/games/weather", { year: season }, MODEL_FETCH_TIMEOUT_MS),
     includePostseason
-      ? cfbdFetch<RawWeather[]>("/games/weather", { year: season, seasonType: "postseason" })
+      ? cfbdFetch<RawWeather[]>("/games/weather", { year: season, seasonType: "postseason" }, MODEL_FETCH_TIMEOUT_MS)
       : Promise.resolve([] as RawWeather[]),
   ]);
   return {

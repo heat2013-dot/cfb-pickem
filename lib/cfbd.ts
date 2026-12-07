@@ -75,7 +75,8 @@ function apiKey(): string {
 
 export async function cfbdFetch<T>(
   path: string,
-  params: Record<string, string | number>
+  params: Record<string, string | number>,
+  timeoutMs?: number
 ): Promise<T> {
   const url = new URL(BASE_URL + path);
   for (const [k, v] of Object.entries(params)) {
@@ -87,6 +88,7 @@ export async function cfbdFetch<T>(
       Accept: "application/json",
     },
     cache: "no-store",
+    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
