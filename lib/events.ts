@@ -10,7 +10,11 @@ import { cfpRound } from "@/lib/bowlWeeks";
 export interface GameEvent {
   name: string;
   logo: string | null;
+  /** Playoff round, shown under the logo so those games stand out among the bowls. */
+  tag?: string;
 }
+
+const ROUND_TAGS = ["", "CFP Round 1", "CFP Quarterfinal", "CFP Semifinal", "CFP Final"];
 
 const CFP_LOGO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/College_Football_Playoff_Logo_%282026_Update%29.svg/250px-College_Football_Playoff_Logo_%282026_Update%29.svg.png";
 const ARMY_NAVY_LOGO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Army-Navy_football_game_logo.svg/250px-Army-Navy_football_game_logo.svg.png";
@@ -93,7 +97,7 @@ export function gameEvent(
     // quarterfinals and semifinals are hosted by the New Year's Six bowls, so they use the bowl's logo
     const round = cfpRound(note);
     const bowl = round === 2 || round === 3 ? find(BOWLS, note) : null;
-    return { name: note, logo: bowl ?? CFP_LOGO };
+    return { name: note, logo: bowl ?? CFP_LOGO, tag: ROUND_TAGS[round] || undefined };
   }
   if (!postseason) {
     return /championship/i.test(note) ? { name: note, logo: find(CONFERENCES, note) } : null;

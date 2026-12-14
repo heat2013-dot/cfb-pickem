@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { weekName } from "@/lib/format";
 import { getPlayoffEvents } from "@/lib/espn";
-import { BOWLS_TAB, CFP_TAB, cfpRound } from "@/lib/bowlWeeks";
+import { BOWLS_TAB, cfpRound } from "@/lib/bowlWeeks";
 import {
   getCurrentWeek,
   getTop25,
@@ -69,14 +69,9 @@ function splitByDateGap(games: CfbdGame[]): { early: CfbdGame[]; late: CfbdGame[
  * than passing weekNumber straight through.
  */
 export function resolveCfbdQueryWeek(weekNumber: number, seasonType: SeasonType = "regular"): number {
-  // CFBD keeps the whole postseason in week 1; our bowl/CFP-round tabs are carved out of it below
+  // CFBD keeps the whole postseason in week 1, and so does our bowl tab
   if (seasonType === "postseason") return 1;
   return weekNumber === 0 ? 1 : weekNumber;
-}
-
-/** Postseason tab for a game: every non-playoff bowl on one tab, the whole College Football Playoff on another. */
-export function postseasonTab(g: CfbdGame): number {
-  return cfpRound(g.notes) ? CFP_TAB : BOWLS_TAB;
 }
 
 /**
@@ -90,13 +85,7 @@ function bucketsForQueryWeek(
   games: CfbdGame[]
 ): { weekNumber: number; games: CfbdGame[] }[] {
   if (seasonType === "postseason") {
-    const byTab = new Map<number, CfbdGame[]>();
-    for (const g of games) {
-      const tab = postseasonTab(g);
-      if (!byTab.has(tab)) byTab.set(tab, []);
-      byTab.get(tab)!.push(g);
-    }
-    return [...byTab.entries()].sort((a, b) => a[0] - b[0]).map(([weekNumber, tabGames]) => ({ weekNumber, games: tabGames }));
+    return games.length ? [{ weekNumber: BOWLS_TAB, games }] : [];
   }
   if (queryWeekNumber !== 1 || seasonType !== "regular") {
     return [{ weekNumber: queryWeekNumber, games }];
@@ -337,6 +326,23 @@ export async function syncCurrentWeek(now: Date = new Date()) {
   return result;
 }
 
+/**
+ * The playoff used to have its own tab (postseason week 2). Moves anything still
+ * there onto the bowl tab -- picks travel with their games -- and drops the row.
+ */
+async function foldInPlayoffWeek(season: number, bowlsWeekId: number) {
+  const old = await prisma.week.findUnique({
+    where: { season_weekNumber_seasonType: { season, weekNumber: 2, seasonType: "postseason" } },
+  });
+  if (!old) return;
+  await prisma.$transaction([
+    prisma.game.updateMany({ where: { weekId: old.id }, data: { weekId: bowlsWeekId } }),
+    prisma.pollRanking.deleteMany({ where: { weekId: old.id } }),
+    ...(old.isCurrent ? [prisma.week.update({ where: { id: bowlsWeekId }, data: { isCurrent: true } })] : []),
+    prisma.week.delete({ where: { id: old.id } }),
+  ]);
+}
+
 export async function syncWeek(
   season: number,
   weekNumber: number,
@@ -364,6 +370,9 @@ export async function syncWeek(
   const linesByGameId = new Map(lines.map((l) => [l.id, l.lines]));
 
   const buckets = bucketsForQueryWeek(weekNumber, seasonType, games);
+  if (!buckets.length) {
+    return { synced: false, reason: "No games scheduled yet." };
+  }
 
   if (makeCurrent) {
     await prisma.week.updateMany({ data: { isCurrent: false }, where: { isCurrent: true } });
@@ -377,6 +386,8 @@ export async function syncWeek(
       create: { season, weekNumber: bucket.weekNumber, seasonType, pollSource: top25.pollSource },
       update: { pollSource: top25.pollSource },
     });
+
+    if (seasonType === "postseason") await foldInPlayoffWeek(season, week.id);
 
     const gamesUpserted = await upsertGamesAndPolls(
       week.id,

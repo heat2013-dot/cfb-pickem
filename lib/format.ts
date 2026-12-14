@@ -3,31 +3,25 @@ export function formatSpread(value: number): string {
   return value > 0 ? `+${value}` : `${value}`;
 }
 
-// Bowl season has two tabs: week 1 holds every non-playoff bowl, week 2 the whole College Football Playoff.
-const POSTSEASON_LABELS: Record<number, string> = {
-  1: "Bowls",
-  2: "CFP",
-};
-
 export function weekLabel(week: { weekNumber: number; seasonType: string }): string {
-  return week.seasonType === "postseason" ? (POSTSEASON_LABELS[week.weekNumber] ?? "Bowls") : `Wk ${week.weekNumber}`;
+  return week.seasonType === "postseason" ? "Bowls" : `Wk ${week.weekNumber}`;
 }
 
 export function weekName(week: { weekNumber: number; seasonType: string }): string {
-  if (week.seasonType !== "postseason") return `Week ${week.weekNumber}`;
-  return week.weekNumber === 1 ? "Bowl Season" : "College Football Playoff";
+  return week.seasonType === "postseason" ? "Bowl Season" : `Week ${week.weekNumber}`;
 }
 
 /**
- * Whether every game in a week is final, so its loser can be named. The playoff
- * tab gains a round at a time, so it only counts once the national championship is in.
+ * Whether every game in a week is final, so its loser can be named. Bowl season
+ * gains playoff games a round at a time, so it only counts once the national
+ * championship is in.
  */
 export function weekIsComplete(
-  week: { seasonType: string; weekNumber: number },
+  week: { seasonType: string },
   games: { status: string; notes?: string | null }[]
 ): boolean {
   if (games.length === 0 || !games.every((g) => g.status === "final")) return false;
-  if (week.seasonType === "postseason" && week.weekNumber === 2) {
+  if (week.seasonType === "postseason") {
     return games.some((g) => /national championship/i.test(g.notes ?? ""));
   }
   return true;

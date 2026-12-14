@@ -38,7 +38,7 @@ export default function GameCard({
   return (
     <div className="break-inside-avoid rounded-lg border border-gray-200 p-3">
       {event && (
-        <div className="mb-2 flex justify-center">
+        <div className="mb-2 flex flex-col items-center">
           <EventLogo event={event} />
         </div>
       )}
