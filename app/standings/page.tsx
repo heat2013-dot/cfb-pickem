@@ -42,7 +42,7 @@ export default async function StandingsPage() {
   // Loser of the week only counts once every game that week is final, and
   // only when there's a spread between best and worst (no all-way ties).
   const weekComplete = Object.fromEntries(
-    weeks.map((w) => [w.id, weekIsComplete(w, w.games)])
+    weeks.map((w) => [w.id, weekIsComplete(w.games)])
   ) as Record<number, boolean>;
   const weekWorst = Object.fromEntries(
     weeks.map((w) => [

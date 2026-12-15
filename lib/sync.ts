@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { weekName } from "@/lib/format";
 import { getPlayoffEvents } from "@/lib/espn";
-import { BOWLS_TAB, cfpRound } from "@/lib/bowlWeeks";
+import { cfpRound, groupBowlWeeks } from "@/lib/bowlWeeks";
 import {
   getCurrentWeek,
   getTop25,
@@ -69,7 +69,7 @@ function splitByDateGap(games: CfbdGame[]): { early: CfbdGame[]; late: CfbdGame[
  * than passing weekNumber straight through.
  */
 export function resolveCfbdQueryWeek(weekNumber: number, seasonType: SeasonType = "regular"): number {
-  // CFBD keeps the whole postseason in week 1, and so does our bowl tab
+  // CFBD keeps the whole postseason in week 1; our bowl weeks are carved out of it by date below
   if (seasonType === "postseason") return 1;
   return weekNumber === 0 ? 1 : weekNumber;
 }
@@ -85,7 +85,7 @@ function bucketsForQueryWeek(
   games: CfbdGame[]
 ): { weekNumber: number; games: CfbdGame[] }[] {
   if (seasonType === "postseason") {
-    return games.length ? [{ weekNumber: BOWLS_TAB, games }] : [];
+    return groupBowlWeeks(games);
   }
   if (queryWeekNumber !== 1 || seasonType !== "regular") {
     return [{ weekNumber: queryWeekNumber, games }];
@@ -207,6 +207,8 @@ async function upsertGamesAndPolls(
     now?: number;
     venues?: Map<number, Venue>;
     alwaysInclude?: (g: CfbdGame) => boolean;
+    /** Games that belong to the season's other weeks, so moving between weeks isn't mistaken for dropping out. */
+    keepGameIds?: number[];
   } = {}
 ): Promise<number> {
   const {
@@ -215,6 +217,7 @@ async function upsertGamesAndPolls(
     now = Date.now(),
     venues = new Map<number, Venue>(),
     alwaysInclude = () => false,
+    keepGameIds = [],
   } = options;
 
   // Week 0's real slate is tiny (a handful of games league-wide), so it's
@@ -282,7 +285,7 @@ async function upsertGamesAndPolls(
     await prisma.game.deleteMany({
       where: {
         weekId,
-        cfbdGameId: { notIn: top25Games.map((g) => g.id) },
+        cfbdGameId: { notIn: [...top25Games.map((g) => g.id), ...keepGameIds] },
         picks: { none: {} },
       },
     });
@@ -326,20 +329,17 @@ export async function syncCurrentWeek(now: Date = new Date()) {
   return result;
 }
 
-/**
- * The playoff used to have its own tab (postseason week 2). Moves anything still
- * there onto the bowl tab -- picks travel with their games -- and drops the row.
- */
-async function foldInPlayoffWeek(season: number, bowlsWeekId: number) {
-  const old = await prisma.week.findUnique({
-    where: { season_weekNumber_seasonType: { season, weekNumber: 2, seasonType: "postseason" } },
+/** Removes bowl weeks that no longer have any games, e.g. after the schedule shifted. */
+async function dropEmptyBowlWeeks(season: number, keepWeekNumbers: number[]) {
+  const empty = await prisma.week.findMany({
+    where: { season, seasonType: "postseason", weekNumber: { notIn: keepWeekNumbers }, games: { none: {} } },
+    select: { id: true },
   });
-  if (!old) return;
+  if (!empty.length) return;
+  const ids = empty.map((w) => w.id);
   await prisma.$transaction([
-    prisma.game.updateMany({ where: { weekId: old.id }, data: { weekId: bowlsWeekId } }),
-    prisma.pollRanking.deleteMany({ where: { weekId: old.id } }),
-    ...(old.isCurrent ? [prisma.week.update({ where: { id: bowlsWeekId }, data: { isCurrent: true } })] : []),
-    prisma.week.delete({ where: { id: old.id } }),
+    prisma.pollRanking.deleteMany({ where: { weekId: { in: ids } } }),
+    prisma.week.deleteMany({ where: { id: { in: ids } } }),
   ]);
 }
 
@@ -387,8 +387,6 @@ export async function syncWeek(
       update: { pollSource: top25.pollSource },
     });
 
-    if (seasonType === "postseason") await foldInPlayoffWeek(season, week.id);
-
     const gamesUpserted = await upsertGamesAndPolls(
       week.id,
       bucket.games,
@@ -402,11 +400,14 @@ export async function syncWeek(
         picksLocked: week.picksLocked,
         venues,
         alwaysInclude: (g) => isShowcaseGame(g, bucket.weekNumber, seasonType),
+        keepGameIds: seasonType === "postseason" ? games.map((g) => g.id) : [],
       }
     );
 
     syncedWeeks.push({ weekNumber: bucket.weekNumber, gamesUpserted });
   }
+
+  if (seasonType === "postseason") await dropEmptyBowlWeeks(season, buckets.map((b) => b.weekNumber));
 
   // The "current" week is the one holding the next game that hasn't wrapped
   // up yet; if everything is in the past, fall back to the latest bucket.
@@ -469,7 +470,7 @@ export async function advanceToNextWeek(currentWeekId: number) {
     return { advanced: false, reason: "Current week not found." };
   }
   if (current.seasonType === "postseason") {
-    // Bowl season is one sync: it adds playoff rounds as their matchups are set and re-picks the current tab.
+    // Bowl season is one sync for all its weeks: it adds playoff rounds as their matchups are set and re-picks the current tab.
     const result = await syncWeek(current.season, 1, "postseason");
     if (!result.synced) return { advanced: false, reason: result.reason ?? "Could not sync bowl season." };
     const now = await prisma.week.findFirst({ where: { isCurrent: true } });
@@ -560,6 +561,7 @@ export async function refreshWeek(weekId: number) {
       picksLocked: week.picksLocked,
       venues,
       alwaysInclude: (g) => isShowcaseGame(g, week.weekNumber, seasonType),
+      keepGameIds: seasonType === "postseason" ? rawGames.map((g) => g.id) : [],
     }
   );
 

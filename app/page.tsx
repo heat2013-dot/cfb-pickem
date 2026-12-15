@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PICKERS } from "@/lib/pickers";
@@ -9,7 +8,7 @@ import GameCard from "@/app/components/GameCard";
 import RefreshButton from "@/app/components/RefreshButton";
 import EventLogo from "@/app/components/EventLogo";
 import { gameEvent } from "@/lib/events";
-import { tabHeadings } from "@/lib/bowlWeeks";
+import { bowlWeekRange } from "@/lib/bowlWeeks";
 import WeekSelector from "@/app/components/WeekSelector";
 import PollTables from "@/app/components/PollTables";
 import PrintButton from "@/app/components/PrintButton";
@@ -93,7 +92,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   const seasonBest = Math.max(0, ...PICKERS.map((p) => leaderboard[p] ?? 0));
   const weekBest = Math.max(0, ...PICKERS.map((p) => weeklyLeaderboard[p] ?? 0));
-  const weekComplete = selectedWeek ? weekIsComplete(selectedWeek, games) : false;
+  const weekComplete = selectedWeek ? weekIsComplete(games) : false;
   const weekWorst = Math.min(...PICKERS.map((p) => weeklyLeaderboard[p] ?? 0));
 
   const gameViews = games.map((game) => ({
@@ -102,8 +101,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     event: selectedWeek ? gameEvent(game, selectedWeek) : null,
   }));
   const showEvents = gameViews.some((v) => v.event);
-  const weekHeadings = selectedWeek ? tabHeadings(selectedWeek, games) : new Map<number, { label: string; index: number }>();
-  const columnCount = (showEvents ? 1 : 0) + 4 + PICKERS.length;
+  const weekRange = selectedWeek?.seasonType === "postseason" ? bowlWeekRange(games) : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8">
@@ -112,7 +110,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <h1 className="text-2xl font-bold">CFB Top 25 Pick&apos;em</h1>
           {selectedWeek && (
             <p className="text-sm text-gray-500">
-              {selectedWeek.season} · {weekName(selectedWeek)} · {selectedWeek.pollSource}
+              {selectedWeek.season} · {weekName(selectedWeek)}
+              {weekRange ? ` (${weekRange})` : ""} · {selectedWeek.pollSource}
               {selectedWeek.isCurrent ? " (current)" : ""}
             </p>
           )}
@@ -249,14 +248,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <LiveScoresProvider weekId={selectedWeek.id}>
               <div id="picks-cards" className="space-y-3 sm:hidden">
                 {gameViews.map(({ game, locked, event }) => (
-                  <Fragment key={game.id}>
-                    {weekHeadings.get(game.id) && (
-                      <div className={`text-xs font-semibold uppercase tracking-wide text-gray-500 ${weekHeadings.get(game.id)!.index > 0 ? "pt-8" : ""}`}>
-                        {weekHeadings.get(game.id)!.label}
-                      </div>
-                    )}
-                    <GameCard game={game} locked={locked} event={event} />
-                  </Fragment>
+                  <GameCard key={game.id} game={game} locked={locked} event={event} />
                 ))}
               </div>
 
@@ -278,27 +270,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   </thead>
                   <tbody>
                     {gameViews.map(({ game, locked, event }) => {
-                      const heading = weekHeadings.get(game.id);
                       return (
-                        <Fragment key={game.id}>
-                        {heading && (
-                          <>
-                            {heading.index > 0 && (
-                              <tr aria-hidden="true">
-                                <td colSpan={columnCount} className="h-10 border-0 p-0" />
-                              </tr>
-                            )}
-                            <tr>
-                              <td
-                                colSpan={columnCount}
-                                className="border border-gray-300 bg-gray-100 p-2 text-xs font-semibold uppercase tracking-wide text-gray-600"
-                              >
-                                {heading.label}
-                              </td>
-                            </tr>
-                          </>
-                        )}
-                        <tr className="align-top">
+                        <tr key={game.id} className="align-top">
                         {showEvents && (
                           <td className="border border-gray-200 p-2 align-middle">
                             {event && <EventLogo event={event} />}
@@ -406,7 +379,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                           );
                         })}
                       </tr>
-                        </Fragment>
                       );
                     })}
                   </tbody>

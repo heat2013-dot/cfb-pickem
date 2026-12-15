@@ -4,27 +4,16 @@ export function formatSpread(value: number): string {
 }
 
 export function weekLabel(week: { weekNumber: number; seasonType: string }): string {
-  return week.seasonType === "postseason" ? "Bowls" : `Wk ${week.weekNumber}`;
+  return week.seasonType === "postseason" ? `Bowl ${week.weekNumber}` : `Wk ${week.weekNumber}`;
 }
 
 export function weekName(week: { weekNumber: number; seasonType: string }): string {
-  return week.seasonType === "postseason" ? "Bowl Season" : `Week ${week.weekNumber}`;
+  return week.seasonType === "postseason" ? `Bowl Week ${week.weekNumber}` : `Week ${week.weekNumber}`;
 }
 
-/**
- * Whether every game in a week is final, so its loser can be named. Bowl season
- * gains playoff games a round at a time, so it only counts once the national
- * championship is in.
- */
-export function weekIsComplete(
-  week: { seasonType: string },
-  games: { status: string; notes?: string | null }[]
-): boolean {
-  if (games.length === 0 || !games.every((g) => g.status === "final")) return false;
-  if (week.seasonType === "postseason") {
-    return games.some((g) => /national championship/i.test(g.notes ?? ""));
-  }
-  return true;
+/** Whether every game in a week is final, so its loser can be named. */
+export function weekIsComplete(games: { status: string }[]): boolean {
+  return games.length > 0 && games.every((g) => g.status === "final");
 }
 
 /** A playoff game whose teams aren't both decided yet. */

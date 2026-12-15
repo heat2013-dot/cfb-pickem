@@ -1,9 +1,8 @@
 /**
- * The whole postseason -- bowls and College Football Playoff -- is one tab
- * (postseason week 1), split into Friday-to-Thursday weeks with a heading and a
- * gap between them so the pool can pick one week at a time.
+ * Bowl season -- bowls and College Football Playoff together -- is split into
+ * Friday-to-Thursday weeks, and each is its own tab so the pool picks one week at
+ * a time. Postseason week N is the Nth such week.
  */
-export const BOWLS_TAB = 1;
 
 /** 0 = not a playoff game, otherwise 1 first round, 2 quarterfinal, 3 semifinal, 4 national championship. */
 export function cfpRound(note: string | null | undefined): 0 | 1 | 2 | 3 | 4 {
@@ -18,36 +17,27 @@ export function cfpRound(note: string | null | undefined): 0 | 1 | 2 | 3 | 4 {
 
 const DAY = 86_400_000;
 
-/** The Friday (as a UTC-midnight timestamp of the calendar date) that starts the Fri-Thu week a game falls in. */
-function fridayOf(date: Date): number {
-  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(date); // YYYY-MM-DD
-  const day = new Date(`${ymd}T00:00:00Z`);
-  const sinceFriday = (day.getUTCDay() + 2) % 7; // Fri=0, Sat=1 ... Thu=6
-  return day.getTime() - sinceFriday * DAY;
+/** The Friday (as a UTC-midnight timestamp) that starts the central-time Fri-Thu week a game falls in. */
+function fridayOf(date: Date | string): number {
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(date)); // YYYY-MM-DD
+  const day = Date.parse(`${ymd}T00:00:00Z`);
+  const sinceFriday = (new Date(day).getUTCDay() + 2) % 7; // Fri=0, Sat=1 ... Thu=6
+  return day - sinceFriday * DAY;
 }
 
-const short = (ms: number) =>
-  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/** Splits bowl-season games into numbered Fri-Thu weeks, keeping each game's order. Weeks with no games are skipped. */
+export function groupBowlWeeks<T extends { startDate: Date | string }>(games: T[]): { weekNumber: number; games: T[] }[] {
+  const fridays = [...new Set(games.map((g) => fridayOf(g.startDate)))].sort((a, b) => a - b);
+  return fridays.map((friday, i) => ({
+    weekNumber: i + 1,
+    games: games.filter((g) => fridayOf(g.startDate) === friday),
+  }));
+}
 
-/**
- * For the bowl tab, the id of the first game in each week mapped to that week's
- * heading. Games must already be in kickoff order. Other weeks have none.
- */
-export function tabHeadings(
-  week: { seasonType: string },
-  games: { id: number; startDate: Date }[]
-): Map<number, { label: string; index: number }> {
-  const headings = new Map<number, { label: string; index: number }>();
-  if (week.seasonType !== "postseason") return headings;
-
-  let current: number | null = null;
-  let index = -1;
-  for (const g of games) {
-    const friday = fridayOf(g.startDate);
-    if (friday === current) continue;
-    current = friday;
-    index++;
-    headings.set(g.id, { label: `Bowl Week ${index + 1} · ${short(friday)} – ${short(friday + 6 * DAY)}`, index });
-  }
-  return headings;
+/** "Dec 18 – Dec 24": the Fri-Thu span a bowl week's games fall in. */
+export function bowlWeekRange(games: { startDate: Date }[]): string | null {
+  if (games.length === 0) return null;
+  const friday = Math.min(...games.map((g) => fridayOf(g.startDate)));
+  const short = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return `${short(friday)} – ${short(friday + 6 * DAY)}`;
 }
